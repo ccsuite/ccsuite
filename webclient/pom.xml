@@ -42,7 +42,7 @@
         <dependency>
             <groupId>io.github.cdpai</groupId>
             <artifactId>cdpai-curlimpersonate</artifactId>
-            <version>1.0</version>
+            <version>1.0.1-SNAPSHOT</version><!-- WORKAROUND until cdpai-curlimpersonate 1.0.1 is released (setopt long options on Apple silicon): move to 1.0.1 then -->
         </dependency>
         <dependency>
             <groupId>com.squareup.okhttp3</groupId>
