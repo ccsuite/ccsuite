@@ -30,12 +30,12 @@
         <module>cclocalusagestats</module>
     </modules>
 
-    <!-- The private proxy lives in its own private repository; when its folder sits here the reactor builds it too. -->
+    <!-- The private proxy lives in its own private repository, a sibling folder of this one in the org folder; when it is there the reactor builds it too. -->
     <profiles>
         <profile>
             <id>with-private</id>
-            <activation><file><exists>${basedir}/webproxy/pom.xml</exists></file></activation>
-            <modules><module>webproxy</module></modules>
+            <activation><file><exists>${basedir}/../webproxy/pom.xml</exists></file></activation>
+            <modules><module>../webproxy</module></modules>
         </profile>
     </profiles>
 </project>
