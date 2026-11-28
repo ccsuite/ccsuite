@@ -49,13 +49,14 @@ class FreeCliPingTest {
     @Test void onlyTheNamedAccountIsPingedEvenWhenItIsExhaustedAndItsRestoreTimeIsAhead(@TempDir Path dir) throws Exception {
         var g = gauges(dir, account("IKO"), account("ADA"));
         g.seed("IKO", 1.0, 0.1, NOW.getEpochSecond() + 3600, NOW.minus(Duration.ofHours(1)));
-        answers.put("IKO", new FreeGauge.Reading(1.0, null, "exceeded_limit", NOW.getEpochSecond() + 3600, null, 0, 0));
+        var restore = Instant.now().getEpochSecond() + 3600;   // the refresh stamps the reading with the real clock, so the restore time the answer gives must be ahead of the real clock, not of NOW
+        answers.put("IKO", new FreeGauge.Reading(1.0, null, "exceeded_limit", restore, null, 0, 0));
         var report = FreeCli.ping(g, List.of("iko"), new FreeLedger(dir.resolve("ledger")), NOW, UTC);
         assertEquals(List.of("IKO"), probed, "ADA is not touched; the id is not case sensitive");
         assertTrue(report.ok());
         assertTrue(report.lines().get(0).startsWith("pinged IKO at ") && report.lines().get(0).contains("was: exhausted, resets at 13:00"), report.lines().get(0));
         assertEquals("  answered: status exceeded_limit", report.lines().get(1));
-        assertTrue(report.lines().get(2).contains("IKO") && report.lines().get(2).contains("exhausted, resets at 13:00"), report.lines().get(2));
+        assertTrue(report.lines().get(2).contains("IKO") && report.lines().get(2).contains("exhausted, resets at " + FreeStates.time(restore, UTC)), report.lines().get(2));
         var ledger = pingLines(dir);
         assertEquals(1, ledger.size());
         assertTrue(ledger.get(0).contains("\"account\":\"IKO\"") && ledger.get(0).contains("forced from the command line"), ledger.get(0));
