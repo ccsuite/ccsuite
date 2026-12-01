@@ -24,7 +24,7 @@ public final class Forwarder {
     }
 
     public void forward(HttpExchange ex, Call call, ObjectNode body, byte[] raw) throws IOException, InterruptedException {
-        var ids = accounts.candidates();
+        var ids = ccsuite.localserver.server.InFlight.spread(accounts.candidates());   // a burst moves on to the next account once one is full
         if (ids.isEmpty()) {
             ledger.append(entry(call, null, 0).outcome("refused").status(503).reason("no account has headroom"));
             Replies.error(ex, 503, "No account has headroom right now. Try again later.");
@@ -36,17 +36,22 @@ public final class Forwarder {
             if (token.isEmpty()) continue;
             var bytes = body == null ? raw : BodyRewrite.forAccount(body, accounts.uuid(id));
             var t0 = System.nanoTime();
-            var r = Upstream.send(ex.getRequestMethod(), ex.getRequestURI().toString(), bytes, ex.getRequestHeaders(), token.get());
-            var last = i == ids.size() - 1;
-            if (RETRY.contains(r.statusCode()) && !last) {
-                if (r.statusCode() == 401) accounts.failed401(id);
-                ledger.append(readings(entry(call, id, i + 1), r).outcome("retry").status(r.statusCode()).ms(ms(t0)));
-                r.body().close();
-                continue;
+            ccsuite.localserver.server.InFlight.begin(id);   // until the answer has been passed on
+            try {
+                var r = Upstream.send(ex.getRequestMethod(), ex.getRequestURI().toString(), bytes, ex.getRequestHeaders(), token.get());
+                var last = i == ids.size() - 1;
+                if (RETRY.contains(r.statusCode()) && !last) {
+                    if (r.statusCode() == 401) accounts.failed401(id);
+                    ledger.append(readings(entry(call, id, i + 1), r).outcome("retry").status(r.statusCode()).ms(ms(t0)));
+                    r.body().close();
+                    continue;
+                }
+                accounts.served(id);
+                pass(ex, call, id, i + 1, r, t0);
+                return;
+            } finally {
+                ccsuite.localserver.server.InFlight.end(id);
             }
-            accounts.served(id);
-            pass(ex, call, id, i + 1, r, t0);
-            return;
         }
         Replies.error(ex, 503, "No account could be used right now.");
     }

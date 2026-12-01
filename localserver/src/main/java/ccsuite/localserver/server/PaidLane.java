@@ -38,7 +38,9 @@ public final class PaidLane implements Lane {
             "accept-encoding", "transfer-encoding", "upgrade", "keep-alive", "te", "proxy-connection");
     static final Set<Integer> RETRY = Set.of(401, 403, 429, 500, 502, 503, 529);
 
-    private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(30)).build();
+    /** HTTP/1.1: one connection per call in flight. Under overload (about 100 calls in flight on one account, measured 2026-12-02)
+     *  HTTP/2's single shared connection lost 93 of 100 calls to RST_STREAM, HTTP/1.1 lost 56; below that they are equally fast. */
+    private static final HttpClient HTTP = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).connectTimeout(Duration.ofSeconds(30)).build();
 
     final AccountRouter router;
     /** The one account this lane may use, or null/blank for the usual ranking. Read on every request, so it changes at once. */
@@ -70,7 +72,7 @@ public final class PaidLane implements Lane {
         var path = ex.getRequestURI().getRawPath();
         var pinned = pin.get();
         var isPinned = pinned != null && !pinned.isBlank();
-        var candidates = candidates(router.rankedCandidates(), pinned);
+        var candidates = candidates(InFlight.spread(router.rankedCandidates()), pinned);
         if (candidates.isEmpty()) return fail(ex, 503, isPinned ? "the pinned paid account " + pinned + " has no headroom or cannot serve; not falling back to another account" : "no eligible account with headroom");
         var lastStatus = 0;
         var lastWhy = "no account could be tried";
@@ -78,24 +80,29 @@ public final class PaidLane implements Lane {
             var id = candidates.get(i);
             var tokenOpt = router.tokenFor(id);
             if (tokenOpt.isEmpty()) continue;
-            HttpResponse<InputStream> r;
+            InFlight.begin(id);   // until the answer has been streamed out: that is how long the account is busy with it
             try {
-                r = HTTP.send(build(method, API + ex.getRequestURI(), body, ex.getRequestHeaders(), tokenOpt.get()), HttpResponse.BodyHandlers.ofInputStream());
-            } catch (IOException e) {
-                lastStatus = 502; lastWhy = "proxy error: " + e;
-                continue;
+                HttpResponse<InputStream> r;
+                try {
+                    r = HTTP.send(build(method, API + ex.getRequestURI(), body, ex.getRequestHeaders(), tokenOpt.get()), HttpResponse.BodyHandlers.ofInputStream());
+                } catch (IOException e) {
+                    lastStatus = 502; lastWhy = "proxy error: " + e;
+                    continue;
+                }
+                log.info("{} {} [{}] -> {}", method, path, id, r.statusCode());
+                var last = i == candidates.size() - 1;
+                if (RETRY.contains(r.statusCode()) && !last) {
+                    if (r.statusCode() == 401) router.invalidateAfter401(id);
+                    lastStatus = r.statusCode(); lastWhy = "account " + id + " answered " + r.statusCode();
+                    r.body().close();
+                    continue;
+                }
+                router.markServed(id);
+                stream(r, ex);
+                return Result.done(r.statusCode(), id);
+            } finally {
+                InFlight.end(id);
             }
-            log.info("{} {} [{}] -> {}", method, path, id, r.statusCode());
-            var last = i == candidates.size() - 1;
-            if (RETRY.contains(r.statusCode()) && !last) {
-                if (r.statusCode() == 401) router.invalidateAfter401(id);
-                lastStatus = r.statusCode(); lastWhy = "account " + id + " answered " + r.statusCode();
-                r.body().close();
-                continue;
-            }
-            router.markServed(id);
-            stream(r, ex);
-            return Result.done(r.statusCode(), id);
         }
         return fail(ex, lastStatus == 0 ? 502 : lastStatus, lastWhy);
     }

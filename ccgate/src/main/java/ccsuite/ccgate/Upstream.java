@@ -10,7 +10,8 @@ public final class Upstream {
     static final String API = "https://api.anthropic.com", OAUTH_BETA = "oauth-2025-04-20", VERSION = "2023-06-01";
     static final Set<String> DROP = Set.of("host", "content-length", "connection", "authorization", "x-api-key", "accept-encoding",
             "transfer-encoding", "upgrade", "keep-alive", "te", "proxy-connection", "anthropic-beta", "user-agent");
-    static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(30)).build();
+    /** HTTP/1.1, as the paid lane: under overload HTTP/2's one shared connection lost far more calls to RST_STREAM (see InFlight). */
+    static final HttpClient HTTP = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).connectTimeout(Duration.ofSeconds(30)).build();
 
     public static HttpResponse<InputStream> send(String method, String pathAndQuery, byte[] body, Headers in, String token)
             throws IOException, InterruptedException {
