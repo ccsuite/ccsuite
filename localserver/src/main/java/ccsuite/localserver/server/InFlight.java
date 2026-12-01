@@ -9,10 +9,12 @@ import java.util.concurrent.atomic.AtomicInteger;
 /**
  * Calls in flight per account, for the whole process (the paid lane and the gate share it), and the order that spreads a burst.
  *
- * <p>Measured 2026-12-02 on a team seat and on a Max 20x seat, through this proxy and direct to Anthropic alike: one account
- * answers about 2 calls a second. Beyond about 5 in flight the extra calls wait in Anthropic's queue (20 at once: all answered,
- * about 10 s each), and at about 100 in flight most connections are reset. The weekly-pace ranking alone sent every concurrent
- * call to the same top account, so a burst used one account's 2 calls a second however many accounts were registered.
+ * <p>Measured 2026-12-02. The first reading (about 2 calls a second per account, the same on a team seat and a Max 20x seat)
+ * turned out to be the client's UPLINK: two simultaneous bursts on two organisations shared that rate, and the same burst
+ * with a tiny prompt ran at 5.3 a second on one account (see {@link Gzip}). That last figure is the account's own queue:
+ * 50 calls in flight on one account waited a median 6.7 s. At about 100 in flight most connections were reset. The
+ * weekly-pace ranking alone sent every concurrent call to the same top account, so a burst used one account's queue
+ * however many accounts were registered.
  *
  * <p>{@link #spread} keeps the ranking while an account has fewer than {@link #SOFT_CAP} calls in flight, so ordinary traffic
  * stays on the best-paced account (and on its prompt cache), and moves a burst on to the next accounts only once that one is
