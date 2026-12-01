@@ -122,8 +122,11 @@ public final class PaidLane implements Lane {
         b.header("accept-encoding", "identity");
         if (in.keySet().stream().noneMatch(k -> k.equalsIgnoreCase("anthropic-version")))
             b.header("anthropic-version", DEFAULT_ANTHROPIC_VERSION);
-        var pub = (method.equals("GET") || method.equals("HEAD"))
-                ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofByteArray(body);
+        var noBody = method.equals("GET") || method.equals("HEAD");
+        var callerEncoded = in.keySet().stream().anyMatch(k -> k.equalsIgnoreCase("content-encoding"));
+        var zip = !noBody && !callerEncoded && Gzip.worth(body);   // the upload is the bottleneck on a slow uplink (see Gzip)
+        if (zip) b.header("content-encoding", "gzip");
+        var pub = noBody ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofByteArray(zip ? Gzip.of(body) : body);
         return b.method(method, pub).build();
     }
 

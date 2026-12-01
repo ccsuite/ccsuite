@@ -25,7 +25,11 @@ public final class Upstream {
         b.header("user-agent", ua(in.getFirst("user-agent")));
         b.header("accept-encoding", "identity");
         if (in.getFirst("anthropic-version") == null) b.header("anthropic-version", VERSION);
-        var pub = method.equals("GET") || method.equals("HEAD") ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofByteArray(body);
+        var noBody = method.equals("GET") || method.equals("HEAD");
+        var zip = !noBody && in.getFirst("content-encoding") == null && ccsuite.localserver.server.Gzip.worth(body);   // see Gzip
+        if (zip) b.header("content-encoding", "gzip");
+        var pub = noBody ? HttpRequest.BodyPublishers.noBody()
+                : HttpRequest.BodyPublishers.ofByteArray(zip ? ccsuite.localserver.server.Gzip.of(body) : body);
         return HTTP.send(b.method(method, pub).build(), HttpResponse.BodyHandlers.ofInputStream());
     }
 
