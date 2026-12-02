@@ -16,7 +16,7 @@ import ccsuite.usagetracker.ui.GlowPulse;
 
 /**
  * The usage card in the taskbar. On a Windows 10 / ExplorerPatcher taskbar it is a JavaFX window parented into the slot DLL's band; on the Windows 11 taskbar
- * it is a card window of its own beside the notification area ({@link FxTrayCard}), drawn from the same canvas. Create and call start() on the FX thread.
+ * it is a card window of its own in a strip the taskbar gives up at its far end ({@link FxTrayCard}), drawn from the same canvas. Create and call start() on the FX thread.
  */
 public final class TaskbarCard {
     static final String TITLE = "ccu-taskbar-card", FREE_TITLE = "ccu-free-taskbar-card";

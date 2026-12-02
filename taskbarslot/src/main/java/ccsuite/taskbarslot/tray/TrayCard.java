@@ -7,7 +7,7 @@ import static ccsuite.taskbarslot.tray.win32.Tray32.*;
 
 /**
  * A tool's card on the Windows 11 taskbar. Nothing is reserved: each card is its own window, and every beat each tool finds the cards that are on the bar
- * now (from any process: the windows of class {@link TrayWindow#CLASS}, ordered by their order, then title) and places its own among them. So a tool that
+ * now (from any process: the windows of class {@link TrayWindow#CLASS}, ordered by their order, then title) and places its own among them, in a strip the taskbar gives up for them ({@link TrayRoom}). So a tool that
  * is not running takes no room, and a tool needs nobody else to show its card. Call {@link #tick} about once a second on the thread that pumps messages, then
  * paint the card with {@link #paint} at {@link #size}.
  */
@@ -35,6 +35,7 @@ public final class TrayCard {
         if (!win.opened() && !win.open(b.hwnd(), new int[]{-1000, 0, 1, 1})) return SlotState.WAITING;
         var cards = onBar(b.hwnd());
         var i = cards.indexOf(win.hwnd().address());
+        TrayRoom.fit(b, cards.size());
         at = TrayPlace.rect(b, cards.size(), Math.max(0, i));
         dpi = b.dpi();
         win.move(at);
@@ -52,7 +53,11 @@ public final class TrayCard {
     public boolean paint(int[] argbPre, int w, int h) { return win.paint(argbPre, w, h); }
 
     /** Takes the card off the taskbar; the other cards close up at their next beat. */
-    public void release() { win.close(); }
+    public void release() {
+        var had = win.opened();
+        win.close();
+        if (had) TrayBar.now().ifPresent(b -> TrayRoom.fit(b, onBar(b.hwnd()).size()));
+    }
 
     /** The cards on the bar now, in order: by their order, then by title. */
     static List<Long> onBar(MemorySegment bar) {
