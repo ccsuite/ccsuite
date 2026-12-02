@@ -21,8 +21,17 @@ public final class TrayCard {
     /** A card of its own size in units at 96 dpi: its height counts on a vertical taskbar, its width on a horizontal one. */
     public TrayCard(String title, int order, int unitW, int unitH, Consumer<TrayEvent> input) { win = new TrayWindow(title, order, unitW, unitH, input); }
 
-    /** True when cards go on the Windows 11 taskbar: it is the XAML taskbar and no slot band (Windows 10 / ExplorerPatcher taskbar) is there to take them. */
-    public static boolean route() { return Slot.findBand().address() == 0 && TrayBar.now().isPresent(); }
+    /** True when the cards go in strips of their own: on the Windows 11 taskbar, and on the Windows 10 one (ExplorerPatcher), whichever is running. */
+    public static boolean route() { return TrayBar.now().isPresent(); }
+
+    static boolean bandHidden;
+
+    /** The old shared band, if Explorer still shows it, goes (once per run): it would only be an empty block beside the strip. */
+    static void dropBand() {
+        if (bandHidden || Slot.findBand().address() == 0) return;
+        bandHidden = true;
+        System.out.println("taskbar: the old shared band is taken off the taskbar: " + DeskBands.hideSlotBand());
+    }
 
     /** One beat: makes the window when the taskbar is there (again, after Explorer restarted), and keeps it in its place among the cards on show. */
     public SlotState tick() {
@@ -33,6 +42,7 @@ public final class TrayCard {
             return had ? SlotState.LOST : SlotState.WAITING;
         }
         var b = bar.get();
+        dropBand();
         var lost = win.opened() && !win.alive();
         if (lost) win.close();
         if (!win.opened() && !win.open(b.hwnd(), new int[]{-1000, 0, 1, 1})) return SlotState.WAITING;

@@ -29,6 +29,11 @@ class TrayPlaceTest {
         assertEquals(0, TrayPlace.room(120));
     }
 
+    @Test void onAWindows10TaskbarTheStripEndsWhereTheNotificationAreaBegins() {
+        assertArrayEquals(new int[]{0, 889 - 34 - 59, 152, 59}, TrayPlace.rect(152, 1080, true, 889, 120, new int[]{47, 27}, 0));
+        assertArrayEquals(new int[]{0, 889 - 34, 152, 34}, TrayPlace.rect(152, 1080, true, 889, 120, new int[]{47, 27}, 1));
+    }
+
     @Test void theSizeTravelsInTheWindowDataAndAnOldCardWithoutOneGetsTheDefault() {
         var w = new TrayWindow("cgw-taskbar-card", 10, 101, 27, e -> {});
         var c = OnBar.of(1, w.data(), "cgw-taskbar-card");
