@@ -35,3 +35,21 @@ Relayout.send();                                          // STRETCH, unproven l
 - `native\hosttest.cmd` builds a copy that reads only `HKCU\Software\ccsuite\taskbar-test`, and drives it with a fake rebar site (`hosttest.c`): class, text and length for 1 to 16 cards on a vertical and a horizontal band, and the relayout message. `DllHostTest` runs it from `mvn test`.
 - Registry tests use the scratch key `HKCU\Software\ccsuite\taskbar-test` only.
 - The shared window procedure of the DLL runs inside `explorer.exe`: keep it tiny and stateless.
+
+## The Windows 11 taskbar (package `ccsuite.taskbarslot.tray`)
+
+The XAML taskbar of Windows 11 hosts no deskband: on build 26300 `ITrayDeskBand::ShowDeskBand` answers S_OK and nothing happens (`IsDeskBandShown` stays S_FALSE), on 26200 the interface was missing. There a card is a window of its own: a layered child of `Shell_TrayWnd` (class `CcsuiteTrayCard`, window text = the card's title, `GWLP_USERDATA` = its order), made by the tool's own process, placed beside the notification area. Its picture is pushed with `UpdateLayeredWindow`: a JavaFX window re-parented there is not drawn (Direct3D output does not reach a layered child), and a plain child is not drawn at all (the taskbar is composed by DWM).
+
+- Nothing is reserved and there is no registry contract: every beat each tool lists the `CcsuiteTrayCard` windows on the bar (from any process), sorts them by order then title, and puts its own in place. A tool that is not running takes no room; cgw needs no ccacc. ccacc's cards use orders 0 (free) and 1 (usage), cgw 10.
+- Vertical taskbar: the cards fill its width and stand above the notification area. Horizontal: they sit left of it. A card is 101 x 47 units at 96 dpi.
+- An Explorer restart kills the windows with the taskbar; the next beat makes them again (`SlotState.LOST` once).
+- Known limit: the Windows 11 taskbar cannot be asked to keep room for them, so with many windows open the task buttons run underneath the cards.
+
+```java
+var card = new FxTrayCard("cgw-taskbar-card", 10, canvas, this::paint, this::input);   // on the FX thread
+if (TrayCard.route()) card.tick();       // every second: places, sizes the canvas (in units), paints, shows
+card.show();                              // after a redraw between beats
+card.release();                           // off the taskbar; the other cards close up
+```
+
+`TrayCard` is the same without JavaFX (`tick`, `size`, `paint(int[] argbPre, w, h)`). `TrayCard.route()` is true when the XAML taskbar is there and no slot band is, so a tool can keep the band route for a Windows 10 style taskbar. The bindings in `tray/win32` are made by `jextract\gen.cmd`. `TrayDemoMain` (test sources) is a live check: `-Dcards=a:0,b:20 -Dsecs=30`.
