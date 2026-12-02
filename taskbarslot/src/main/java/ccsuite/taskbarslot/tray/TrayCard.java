@@ -16,7 +16,10 @@ public final class TrayCard {
     int[] at = {0, 0, 0, 0};
     int dpi = 96;
 
-    public TrayCard(String title, int order, Consumer<TrayEvent> input) { win = new TrayWindow(title, order, input); }
+    public TrayCard(String title, int order, Consumer<TrayEvent> input) { this(title, order, TrayPlace.UNIT_W, TrayPlace.UNIT_H, input); }
+
+    /** A card of its own size in units at 96 dpi: its height counts on a vertical taskbar, its width on a horizontal one. */
+    public TrayCard(String title, int order, int unitW, int unitH, Consumer<TrayEvent> input) { win = new TrayWindow(title, order, unitW, unitH, input); }
 
     /** True when cards go on the Windows 11 taskbar: it is the XAML taskbar and no slot band (Windows 10 / ExplorerPatcher taskbar) is there to take them. */
     public static boolean route() { return Slot.findBand().address() == 0 && TrayBar.now().isPresent(); }
@@ -34,9 +37,10 @@ public final class TrayCard {
         if (lost) win.close();
         if (!win.opened() && !win.open(b.hwnd(), new int[]{-1000, 0, 1, 1})) return SlotState.WAITING;
         var cards = onBar(b.hwnd());
-        var i = cards.indexOf(win.hwnd().address());
-        TrayRoom.fit(b, cards.size());
-        at = TrayPlace.rect(b, cards.size(), Math.max(0, i));
+        var i = cards.stream().map(OnBar::hwnd).toList().indexOf(win.hwnd().address());
+        var lengths = lengths(cards, b.vertical());
+        TrayRoom.apply(b, TrayPlace.room(b.dpi(), lengths));
+        at = TrayPlace.rect(b, lengths, Math.max(0, i));
         dpi = b.dpi();
         win.move(at);
         return lost ? SlotState.LOST : SlotState.EMBEDDED;
@@ -56,21 +60,23 @@ public final class TrayCard {
     public void release() {
         var had = win.opened();
         win.close();
-        if (had) TrayBar.now().ifPresent(b -> TrayRoom.fit(b, onBar(b.hwnd()).size()));
+        if (had) TrayBar.now().ifPresent(b -> TrayRoom.apply(b, TrayPlace.room(b.dpi(), lengths(onBar(b.hwnd()), b.vertical()))));
     }
 
     /** The cards on the bar now, in order: by their order, then by title. */
-    static List<Long> onBar(MemorySegment bar) {
+    static int[] lengths(List<OnBar> cards, boolean vertical) { return cards.stream().mapToInt(c -> c.length(vertical)).toArray(); }
+
+    static List<OnBar> onBar(MemorySegment bar) {
         var found = new ArrayList<OnBar>();
         try (var a = Arena.ofConfined()) {
             var cls = a.allocateFrom(TrayWindow.CLASS, StandardCharsets.UTF_16LE);
             var text = a.allocate(512);
             for (var h = FindWindowExW(bar, MemorySegment.NULL, cls, MemorySegment.NULL); h.address() != 0; h = FindWindowExW(bar, h, cls, MemorySegment.NULL)) {
                 var n = GetWindowTextW(h, text, 256);
-                found.add(new OnBar(h.address(), GetWindowLongPtrW(h, GWLP_USERDATA()), new String(text.asSlice(0, n * 2L).toArray(ValueLayout.JAVA_BYTE), StandardCharsets.UTF_16LE)));
+                found.add(OnBar.of(h.address(), GetWindowLongPtrW(h, GWLP_USERDATA()), new String(text.asSlice(0, n * 2L).toArray(ValueLayout.JAVA_BYTE), StandardCharsets.UTF_16LE)));
             }
         }
-        found.sort(Comparator.comparingLong(OnBar::order).thenComparing(OnBar::title));
-        return found.stream().map(OnBar::hwnd).toList();
+        found.sort(Comparator.comparingInt(OnBar::order).thenComparing(OnBar::title));
+        return found;
     }
 }

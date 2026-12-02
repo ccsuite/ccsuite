@@ -23,10 +23,14 @@ public final class Cards {
     public static Cards live() { return new Cards(CARDS_KEY, LEGACY_KEY); }
 
     /** Registers (or changes) a card. Takes effect when Explorer next creates the band: toggle it in the taskbar's Toolbars menu, or restart Explorer. */
-    public boolean register(String id, String title, int order) {
+    public boolean register(String id, String title, int order) { return register(id, title, order, BandLayout.UNIT_W, BandLayout.UNIT_H); }
+
+    /** The same for a card of its own size in card units (cgw: 101 x 27); the band gives it that much room along the taskbar. */
+    public boolean register(String id, String title, int order, int width, int height) {
         if (!ID.matcher(id).matches() || title.isBlank() || title.contains("\"") || order < 0) throw new IllegalArgumentException("bad card: " + id + " / " + title + " / " + order);
         var key = cardsKey + "\\" + id;
-        var ok = Reg.add(key, "title", "REG_SZ", title) && Reg.add(key, "order", "REG_DWORD", Integer.toString(order));
+        var ok = Reg.add(key, "title", "REG_SZ", title) && Reg.add(key, "order", "REG_DWORD", Integer.toString(order))
+            && Reg.add(key, "width", "REG_DWORD", Integer.toString(BandLayout.clamp(width, BandLayout.UNIT_W))) && Reg.add(key, "height", "REG_DWORD", Integer.toString(BandLayout.clamp(height, BandLayout.UNIT_H)));
         readAt = 0;
         return ok;
     }
@@ -82,6 +86,8 @@ public final class Cards {
             if (cur == null || !m.matches()) continue;
             if (m.group(1).equalsIgnoreCase("title") && m.group(2).equals("REG_SZ")) cur.title(m.group(3));
             else if (m.group(1).equalsIgnoreCase("order") && m.group(2).equals("REG_DWORD")) cur.order((int) Math.min(Integer.MAX_VALUE, Long.decode(m.group(3))));
+            else if (m.group(1).equalsIgnoreCase("width") && m.group(2).equals("REG_DWORD")) cur.width(BandLayout.clamp((int) Math.min(Integer.MAX_VALUE, Long.decode(m.group(3))), BandLayout.UNIT_W));
+            else if (m.group(1).equalsIgnoreCase("height") && m.group(2).equals("REG_DWORD")) cur.height(BandLayout.clamp((int) Math.min(Integer.MAX_VALUE, Long.decode(m.group(3))), BandLayout.UNIT_H));
         }
         found.sort(Comparator.comparingInt((Card c) -> c.order()).thenComparing((Card c) -> c.id(), String.CASE_INSENSITIVE_ORDER));
         return List.copyOf(found);

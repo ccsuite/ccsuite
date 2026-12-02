@@ -21,7 +21,4 @@ public final class TrayRoom {
         if (Math.abs(bar.cw() - w) <= 1 && Math.abs(bar.ch() - h) <= 1) return;
         SetWindowPos(bar.content(), MemorySegment.NULL, 0, 0, w, h, SWP_NOZORDER() | SWP_NOACTIVATE() | NOOWNERZORDER | ASYNC);
     }
-
-    /** The room the cards on the bar need now, laid out; with none left the taskbar gets all its space back. */
-    public static void fit(TrayBar bar, int cards) { apply(bar, TrayPlace.room(bar.vertical(), bar.dpi(), cards)); }
 }

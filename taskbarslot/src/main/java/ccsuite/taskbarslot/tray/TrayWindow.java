@@ -16,12 +16,15 @@ public final class TrayWindow {
     static MemorySegment proc;
 
     final String title;
-    final int order;
+    final int order, unitW, unitH;
     final Consumer<TrayEvent> input;
     MemorySegment hwnd = MemorySegment.NULL, bar = MemorySegment.NULL;
     boolean tracking;
 
-    public TrayWindow(String title, int order, Consumer<TrayEvent> input) { this.title = title; this.order = order; this.input = input; }
+    public TrayWindow(String title, int order, int unitW, int unitH, Consumer<TrayEvent> input) { this.title = title; this.order = order; this.unitW = unitW; this.unitH = unitH; this.input = input; }
+
+    /** What other processes read from the window: the order in the low 32 bits, then the width and the height in card units, 16 bits each. */
+    long data() { return (order & 0xFFFFFFFFL) | (long) (unitW & 0xFFFF) << 32 | (long) (unitH & 0xFFFF) << 48; }
 
     static MemorySegment wide(Arena a, String s) { return a.allocateFrom(s, StandardCharsets.UTF_16LE); }
 
@@ -48,7 +51,7 @@ public final class TrayWindow {
         }
         if (hwnd.address() == 0) return false;
         this.bar = bar;
-        SetWindowLongPtrW(hwnd, GWLP_USERDATA(), order);
+        SetWindowLongPtrW(hwnd, GWLP_USERDATA(), data());
         OPEN.put(hwnd.address(), this);
         return true;
     }

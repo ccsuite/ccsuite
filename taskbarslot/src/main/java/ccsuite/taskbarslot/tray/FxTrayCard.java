@@ -18,10 +18,13 @@ public final class FxTrayCard {
     final TrayCard card;
 
     /** {@code draw} paints the canvas at its current size; {@code input} gets the mouse with x and y in canvas units. */
-    public FxTrayCard(String title, int order, Canvas canvas, Runnable draw, Consumer<TrayEvent> input) {
+    public FxTrayCard(String title, int order, Canvas canvas, Runnable draw, Consumer<TrayEvent> input) { this(title, order, TrayPlace.UNIT_W, TrayPlace.UNIT_H, canvas, draw, input); }
+
+    /** A card of its own size in units (cgw: 101 x 27); on a vertical taskbar it is as wide as the taskbar and {@code unitH} high. */
+    public FxTrayCard(String title, int order, int unitW, int unitH, Canvas canvas, Runnable draw, Consumer<TrayEvent> input) {
         this.canvas = canvas;
         this.draw = draw;
-        this.card = new TrayCard(title, order, e -> input.accept(units(e)));
+        this.card = new TrayCard(title, order, unitW, unitH, e -> input.accept(units(e)));
     }
 
     TrayEvent units(TrayEvent e) {
