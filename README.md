@@ -43,7 +43,7 @@ ccacc can run a second local lane, the **free lane**, that lets Claude Code talk
 - **No warranty.** The code is under the Apache License 2.0; see LICENSE.
 - **We have no server.** ccacc keeps your accounts, logins and usage on your machine and sends them nowhere but to Anthropic and claude.ai, with your own login.
 
-**Please use it sparingly.** We strongly recommend that you watch your own usage rate in ccacc, measure it, and buy paid Claude accounts sized to match it. For practical work, paid accounts are the right answer, or a model you host yourself. The free lane is meant for two things only: cushioning a spike when a paid window runs out, and a demo for people who have not yet used Claude Code. Please do not abuse free Claude.
+**Please use it sparingly, and last.** The free lane is the absolute last option: it is slow, it drives claude.ai the way a browser does, and it may go against Anthropic's terms, so it is meant only as a demo for people who have not yet used Claude Code and as an emergency cushion when a paid window runs out. We strongly recommend that you watch your own usage rate in ccacc, measure it, and buy paid Claude accounts sized to match it. If you work in an organisation, ask it for a paid seat of your own on a team plan rather than reaching for the free lane: Anthropic's consumer terms do not allow you to share your login or make your account available to others, so do not borrow a colleague's account. Paid accounts, or a model you host yourself, are the right answer for practical work. Please do not abuse free Claude.
 
 ### Install
 
