@@ -11,20 +11,20 @@ class CardsTest {
     static final String QUERY = String.join("\r\n",
         P, "",
         P + "\\zeta", "    title    REG_SZ    zeta card", "    order    REG_DWORD    0x5", "",
-        P + "\\cgw", "    title    REG_SZ    cgw-taskbar-card", "    order    REG_DWORD    0x1e", "",
+        P + "\\second", "    title    REG_SZ    second-taskbar-card", "    order    REG_DWORD    0x1e", "",
         P + "\\Alpha", "    order    REG_DWORD    0x5", "    title    REG_SZ    alpha", "",
         P + "\\bare", "",
-        P + "\\cgw\\nested", "    title    REG_SZ    not a card", "");
+        P + "\\second\\nested", "    title    REG_SZ    not a card", "");
 
     @Test void everyDirectSubkeyIsACardSortedByOrderThenId() {
         var ids = Cards.parse(QUERY, KEY).stream().map(c -> c.id()).toList();
-        assertEquals(java.util.List.of("bare", "Alpha", "zeta", "cgw"), ids);
+        assertEquals(java.util.List.of("bare", "Alpha", "zeta", "second"), ids);
     }
 
     @Test void titleAndOrderAreRead() {
-        var cgw = Cards.parse(QUERY, KEY).stream().filter(c -> c.id().equals("cgw")).findFirst().orElseThrow();
-        assertEquals("cgw-taskbar-card", cgw.title());
-        assertEquals(30, cgw.order());
+        var second = Cards.parse(QUERY, KEY).stream().filter(c -> c.id().equals("second")).findFirst().orElseThrow();
+        assertEquals("second-taskbar-card", second.title());
+        assertEquals(30, second.order());
     }
 
     @Test void aSubkeyWithoutValuesStillTakesASlotBecauseTheDllCountsSubkeys() {

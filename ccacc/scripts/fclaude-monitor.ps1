@@ -43,7 +43,7 @@ function Check {
     $pj = (& ccacc calls --since 15m --problems --json 2>$null) -join "`n"
     try {
       $p = $pj | ConvertFrom-Json
-      $failed = @($p.failed | Where-Object { $_ -and $_.mode -ne 'paid' -and $_.account -ne 'KLG' -and $_.port -notlike 'pclaude*' })
+      $failed = @($p.failed | Where-Object { $_ -and $_.mode -ne 'paid' -and $_.port -notlike 'pclaude*' })
       $slowStuck = @($p.open | Where-Object { $_ -and $_.ts -and ((Get-Date).ToUniversalTime() - [datetimeoffset]::Parse([string]$_.ts).UtcDateTime).TotalSeconds -gt 300 })
       if ($failed.Count -gt 0) { $problems += "$($failed.Count) failed free-lane call(s) in 15 min, first: " + (($failed[0] | ConvertTo-Json -Compress) -replace '\s+', ' ').Substring(0, [Math]::Min(160, (($failed[0] | ConvertTo-Json -Compress)).Length)) }
       if ($slowStuck.Count -gt 0) { $problems += "$($slowStuck.Count) call(s) open over 5 minutes" }

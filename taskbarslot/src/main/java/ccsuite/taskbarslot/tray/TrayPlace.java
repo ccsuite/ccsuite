@@ -5,7 +5,7 @@ import module java.base;
 /**
  * Where the cards go: in a strip the taskbar gives up for them, at its far end on Windows 11 (below the clock on a vertical taskbar, right of it on a
  * horizontal one) and just before the notification area on the Windows 10 taskbar (see {@link TrayRoom}). Only the cards on show take room; they fill the strip edge to edge, the first one nearest the clock. Each
- * card has its own size in units at 96 dpi (ccacc's are 101 x 47, cgw's 101 x 27): on a vertical taskbar it takes the full width and its own height, on a
+ * card has its own size in units at 96 dpi (ccacc's are 101 x 47, another app's 101 x 27): on a vertical taskbar it takes the full width and its own height, on a
  * horizontal one the full height and its own width.
  */
 public final class TrayPlace {

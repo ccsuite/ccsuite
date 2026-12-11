@@ -6,13 +6,13 @@ A tool shows a small card (a JavaFX canvas, or any picture) in the Windows taskb
 
 - A card is a layered child of `Shell_TrayWnd` (class `CcsuiteTrayCard`), made by the tool's own process. Its window text is the card's title and its `GWLP_USERDATA` its order (low 32 bits) and size in card units (16 bits width, 16 bits height), so every process can see which cards are on the bar, in what order and how big. Its picture is pushed with `UpdateLayeredWindow`: a JavaFX window re-parented there is not drawn on Windows 11 (Direct3D output does not reach a layered child), and a plain child is not drawn at all (the taskbar is composed by DWM).
 - Room (`TrayRoom`): neither taskbar can reserve space for another program, but each lays its buttons out inside one window. Windows 11: the XAML content window (`DesktopWindowContentBridge`, buttons, tray and clock); shortening it (vertical taskbar) or narrowing it (horizontal) frees a strip at the far end of the bar. Windows 10: the window list (`ReBarWindow32`); shortening it frees a strip just before the notification area. Every tool works out the same size from the cards on the bar (`TrayPlace.room`), so they agree without talking; the last card to leave gives the window its full length back. The Windows 11 idea is the one of github.com/chrisalimiller/windows-usage-tracker (SpaceReserver.cs). Placeholder taskbar buttons do not work for this (a full taskbar puts new buttons in its overflow, see TrafficMonitor PR 2387).
-- Layout (`TrayPlace`): cards fill the strip edge to edge, by order then title, the first one nearest the clock (Windows 11) or nearest the window list (Windows 10). A vertical taskbar gives each card its full width and the card's own height; a horizontal one the full height and the card's own width (units at 96 dpi; ccacc's cards are 101 x 47, cgw's 101 x 27). ccacc's cards use orders 0 (free) and 1 (usage), cgw 10.
+- Layout (`TrayPlace`): cards fill the strip edge to edge, by order then title, the first one nearest the clock (Windows 11) or nearest the window list (Windows 10). A vertical taskbar gives each card its full width and the card's own height; a horizontal one the full height and the card's own width (units at 96 dpi; ccacc's cards are 101 x 47, another app's 101 x 27). ccacc's cards use orders 0 (free) and 1 (usage), second 10.
 - The old shared band (below), if Explorer still shows it, is taken off once per run through `ITrayDeskBand::HideDeskBand` (`DeskBands`), the same as unticking it in the Toolbars menu.
 - An Explorer restart kills the card windows with the taskbar; the next beat makes them again (`SlotState.LOST` once). Measured: on Windows 11 build 26300 the XAML taskbar answers `ITrayDeskBand::ShowDeskBand` with S_OK and shows nothing, so a deskband cannot be used there.
 - Known limits: if a tool is killed while its card is out, the strip stays until another card tool runs or Explorer restarts (Windows 10 often gives its window list back by itself). Explorer may give its window the full size back (a settings change, tray icons coming and going); the next beat shrinks it again. Multiple monitors: the main taskbar only.
 
 ```java
-var card = new FxTrayCard("cgw-taskbar-card", 10, 101, 27, canvas, this::paint, this::input);   // title, order, size in units; on the FX thread
+var card = new FxTrayCard("second-taskbar-card", 10, 101, 27, canvas, this::paint, this::input);   // title, order, size in units; on the FX thread
 if (TrayCard.route()) card.tick();       // every second: makes room, places, sizes the canvas (in units), paints, shows
 card.show();                              // after a redraw between beats
 card.release();                           // off the taskbar; the strip shrinks and the other cards close up
@@ -36,8 +36,8 @@ Before the strips, the cards shared one band: a deskband DLL (`native/slot.c`) r
 ```java
 SlotInstaller.install();                                  // once: extracts the DLL (named by hash) to ~/ccsuite/taskbarslot and regsvr32s it for the current user
 var cards = Cards.live();
-cards.register("cgw", "cgw-taskbar-card", 10);            // id, window title, order; takes effect when Explorer next creates the band
-var slot = Slot.registered(cards, "cgw", "cgw-taskbar-card");
+cards.register("second", "second-taskbar-card", 10);            // id, window title, order; takes effect when Explorer next creates the band
+var slot = Slot.registered(cards, "second", "second-taskbar-card");
 // every second, on the thread that owns the window:
 switch (slot.tick()) {
     case WAITING -> {}                                    // no band yet, or not long enough to hold this card yet
@@ -45,7 +45,7 @@ switch (slot.tick()) {
     case LOST -> recreateTheWindow();                     // the band is gone (Explorer restarted): the window died with it
 }
 slot.release();                                           // on exit: the window leaves the band
-cards.unregister("cgw");                                  // the card is no longer wanted
+cards.unregister("second");                                  // the card is no longer wanted
 Relayout.send();                                          // STRETCH, unproven live: asks the loaded band to read the registry again
 ```
 

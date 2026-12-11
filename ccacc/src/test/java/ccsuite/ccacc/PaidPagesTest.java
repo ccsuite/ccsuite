@@ -45,8 +45,8 @@ class PaidPagesTest {
         var logged = java.util.Map.of("NSA", line("NSA", "2026-11-07T06:36:59Z"), "OFF", line("OFF", "2026-11-07T06:36:59Z"), "FREE", line("FREE", "2026-11-07T06:36:59Z"), "JUL", line("JUL", "2026-11-07T06:00:00Z"));
         var pages = PaidPages.of(polled, creds, logged, now);
         assertEquals(List.of("JUL", "NSA"), pages.stream().map(p -> p.credential().id()).toList(), "a live reading wins; untracked and free accounts are not added from the log");
-        var nsk = pages.get(1);
-        assertEquals(99.0, nsk.usageData().sevenDay().utilization());
-        assertEquals(java.time.Duration.ofMinutes(78).plusSeconds(1), java.time.Duration.between(nsk.fetchedAt().toInstant(), now));
+        var second = pages.get(1);
+        assertEquals(99.0, second.usageData().sevenDay().utilization());
+        assertEquals(java.time.Duration.ofMinutes(78).plusSeconds(1), java.time.Duration.between(second.fetchedAt().toInstant(), now));
     }
 }

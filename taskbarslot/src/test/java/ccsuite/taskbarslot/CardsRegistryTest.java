@@ -32,7 +32,7 @@ class CardsRegistryTest {
     @Test void theBandLengthAddsTheLegacyCountAndTheRegisteredCards() {
         assertEquals(1, cards.legacy(), "default");
         assertEquals(1, cards.total());
-        assertTrue(cards.register("cgw", "cgw card", 1));
+        assertTrue(cards.register("second", "second card", 1));
         assertEquals(2, cards.total());
         assertTrue(cards.legacy(2));
         assertEquals(2, cards.legacy());
