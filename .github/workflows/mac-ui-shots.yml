@@ -1,0 +1,44 @@
+# Builds ccacc on a real Mac, starts the app with two invented accounts, opens its windows and saves screenshots of the whole screen.
+# Behaviour and looks of the Mac widget (PRP 0038). One run per push to the branch mac-ui-shots; never rerun to poll.
+name: mac-ui-shots
+on:
+  push:
+    branches: [mac-ui-shots]
+jobs:
+  shots:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '25', cache: maven }
+      - name: Build the jar for this Mac (host JavaFX natives)
+        run: mvn -B -q -pl ccacc -am package -DskipTests 2>&1 | tail -20; ls -la ccacc/target/*.jar
+      - name: Invented accounts
+        run: |
+          JAR=$(ls ccacc/target/ccacc.jar); cp "$JAR" /tmp/ccacc.jar
+          printf '#!/bin/sh\nexec java --enable-native-access=ALL-UNNAMED -jar /tmp/ccacc.jar "$@"\n' > /tmp/ccacc; chmod +x /tmp/ccacc
+          mkdir -p "$HOME/.claude"
+          fake() { printf '{"claudeAiOauth":{"accessToken":"fake-access-%s","refreshToken":"fake-refresh-%s","expiresAt":4102444800000,"scopes":["user:inference"]}}' "$1" "$1"; }
+          printf '{"oauthAccount":{"emailAddress":"ann@example.org","organizationUuid":"org-ann","accountUuid":"acc-ann"}}' > "$HOME/.claude.json"
+          security add-generic-password -U -s "Claude Code-credentials" -a "$USER" -w "$(fake ann)"
+          /tmp/ccacc account add ann name=Ann email=ann@example.org trackUsage=on
+          /tmp/ccacc account add bob name=Bob email=bob@example.org trackUsage=on
+      - name: Start the app, open windows, take screenshots
+        run: |
+          mkdir -p shots
+          sw_vers; system_profiler SPDisplaysDataType | grep -i resolution || true
+          nohup /tmp/ccacc app > shots/app.log 2>&1 &
+          sleep 25
+          screencapture -x shots/1-start.png || echo "screencapture failed"
+          for tab in servers paid lanes; do
+            /tmp/ccacc window $tab 2>&1 | grep -v WARNING | tee -a shots/window.log || true
+            sleep 4
+            screencapture -x shots/2-$tab.png || true
+          done
+          # the reset button is in the servers tab; its action is exercised in the app log only
+          pgrep -fl ccacc || echo "ccacc not running"
+          tail -40 shots/app.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: mac-shots, path: shots, retention-days: 7 }

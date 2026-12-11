@@ -529,6 +529,11 @@ public class UsageWidget extends Application {
 
     public void floating(boolean on) { if (uiSettings != null) setFloatingMode(on); }
 
+    /** Puts the window back at its default corner of the usable screen (clear of the menu bar, Dock and taskbar) and remembers that place. Any thread. */
+    public void resetPosition() {
+        Platform.runLater(() -> { if (primaryStage != null) { placeByDefault(primaryStage); keepOnScreen(primaryStage); saveWindowPosition(); } });
+    }
+
     public boolean sideBar() { return sideBarMode; }
 
     public void sideBar(boolean on) { if (primaryStage != null) setSideBarMode(on); }
