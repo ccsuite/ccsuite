@@ -16,7 +16,7 @@ ccacc: Claude Code accounts (ccu, cswap and ccls in one)
   ccacc trim status | now [--pid N] | on | off      give back the RAM of idle claude.exe sessions (working set only; off until switched on, also a row in the tray menu)
   ccacc part watch|widget|server|gate on|off    turn a part of the app on or off
   ccacc lanes                 the two lanes, each on its own port and never mixed: pclaude 8681 (the paid accounts, every model) and fclaude 8686 (the free accounts, haiku and sonnet), and their state
-  ccacc lanes on|off | set <setting> <value> | free-accounts <ids|all>    switch the lanes, tune them (chatReuse off|on|fresh, paidPin <ACCOUNT|off>, perAccountSlots); start Claude Code on them with pclaude.bat and fclaude.bat (Windows) or, on any system, ccacc fclaude
+  ccacc lanes on [--yes]|off | set <setting> <value> | free-accounts <ids|all>    switch the lanes, tune them (chatReuse off|on|fresh, paidPin <ACCOUNT|off>, perAccountSlots); start Claude Code on them with pclaude.bat and fclaude.bat (Windows) or, on any system, ccacc fclaude
   ccacc lanes org [show]      the usage lanes: one free lane, one paid lane per organisation (the main one is the one plain claude uses), with name, colour and launcher (yclaude, p2claude ...)
   ccacc lanes org main <lane> | set <lane> name=.. color=#rrggbb launcher=.. dir=<path|default> show=on|off | scripts [folder]    declare the main lane, rename, recolour, set the launcher and folder, write the launcher scripts (also in the Org lanes tab)
   ccacc lane <launcher> [args]    Claude Code in a lane's own folder and login (what yclaude and p2claude run), so working in one organisation never logs another out

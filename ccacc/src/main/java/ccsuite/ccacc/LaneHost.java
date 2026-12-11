@@ -62,10 +62,19 @@ final class LaneHost {
         problem = null;
     }
 
-    void enable(boolean on) {
+    /** Switches the lanes on or off. Returns false, changing nothing, when they are to be switched on and the first-run notice has not been accepted yet. */
+    boolean enable(boolean on) {
+        if (on && FreeNotice.needed(lanes())) return false;
         lanes().enabled(on);
         store.save(settings);
         if (on) start(); else stop();
+        return true;
+    }
+
+    /** The user accepted the first-run notice of the free lane. */
+    void acceptNotice() {
+        lanes().freeNoticeAccepted(true);
+        store.save(settings);
     }
 
     /** The calls running now, one line each (read-only): {@code open <seconds> s <account> <model> <chars> chars (<cache>)}. */

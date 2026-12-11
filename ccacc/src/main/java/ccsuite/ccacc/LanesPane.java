@@ -88,12 +88,22 @@ final class LanesPane extends VBox implements Page {
         if (host == null) { state.setText("The lanes are not running here; the settings below are the settings file."); on.setDisable(true); hold.setDisable(true); subShown(); return; }
         if (!wired) {
             wired = true;
-            on.setOnAction(e -> { if (!redrawing) { host.enable(on.isSelected()); redraw(); } });
+            on.setOnAction(e -> { if (!redrawing) { askNoticeThenEnable(host, on.isSelected()); redraw(); } });
             hold.setOnAction(e -> { if (!redrawing) { host.hold(hold.isSelected()); redraw(); } });
             host.service.onRouted = () -> Platform.runLater(this::redraw);
         }
         redraw();
         subShown();
+    }
+
+    /** The first-run notice of the free lane: shown before the lanes are switched on for the first time; a No leaves them off. */
+    private static void askNoticeThenEnable(LaneHost host, boolean want) {
+        if (want && FreeNotice.needed(host.lanes())) {
+            var a = new Alert(Alert.AlertType.CONFIRMATION, FreeNotice.TEXT, ButtonType.YES, ButtonType.NO);
+            a.setHeaderText("Before the free lane starts");
+            if (a.showAndWait().orElse(ButtonType.NO) == ButtonType.YES) host.acceptNotice();
+        }
+        host.enable(want);
     }
 
     @Override public void stop() { active = false; }

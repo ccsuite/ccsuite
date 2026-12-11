@@ -22,6 +22,8 @@ public class LaneSettings {
 
     /** The two ports; off until switched on. */
     boolean enabled = false;
+    /** The first-run notice of the free lane has been accepted (see FreeNotice); the lanes cannot be switched on before. */
+    boolean freeNoticeAccepted = false;
     int pclaudePort = 8681, fclaudePort = 8686;
     /** A free account counts as used up at this fraction of its five-hour window, or of its week (for what the windows show). */
     double freeFiveLimit = 0.97, freeWeekLimit = 0.98;

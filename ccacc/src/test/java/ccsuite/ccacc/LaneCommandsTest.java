@@ -35,13 +35,29 @@ class LaneCommandsTest {
         assertFalse(Files.exists(dir.resolve("settings.json")));
     }
 
+    @Test void theLanesDoNotSwitchOnUntilTheFreeLaneNoticeIsAccepted(@TempDir Path dir) {
+        var store = new CcaccSettingsStore(dir.resolve("settings.json"));
+        var c = new LaneCommands(store, null);
+        var refused = c.run(List.of("lanes", "on"));
+        assertFalse(refused.ok());
+        assertTrue(refused.message().contains("not an official interface"));
+        assertTrue(refused.message().contains("ccacc lanes on --yes"));
+        assertFalse(store.load().lanes().enabled());
+        assertFalse(store.load().lanes().freeNoticeAccepted());
+        assertTrue(c.run(List.of("lanes", "on", "--yes")).ok());
+        assertTrue(store.load().lanes().enabled());
+        assertTrue(store.load().lanes().freeNoticeAccepted());
+        assertTrue(c.run(List.of("lanes", "off")).ok());
+        assertTrue(c.run(List.of("lanes", "on")).ok(), "once accepted it is not asked again");
+    }
+
     @Test void theSettingsAreSetByName(@TempDir Path dir) {
         var store = new CcaccSettingsStore(dir.resolve("settings.json"));
         var c = new LaneCommands(store, null);
         assertTrue(c.run(List.of("lanes", "set", "freeFiveLimit", "0.9")).ok());
         assertTrue(c.run(List.of("lanes", "set", "perAccountSlots", "3")).ok());
         assertTrue(c.run(List.of("lanes", "free-accounts", "F2,F1")).ok());
-        assertTrue(c.run(List.of("lanes", "on")).ok());
+        assertTrue(c.run(List.of("lanes", "on", "--yes")).ok());
         var l = store.load().lanes();
         assertEquals(0.9, l.freeFiveLimit());
         assertEquals(3, l.perAccountSlots());

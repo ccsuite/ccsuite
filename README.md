@@ -43,7 +43,7 @@ ccacc can run a second local lane, the **free lane**, that lets Claude Code talk
 
 - **Unofficial.** ccacc is an independent project. It is not made, endorsed or supported by Anthropic. "Claude" and "Claude Code" are Anthropic's trademarks.
 - **Your own accounts only.** The free lane drives claude.ai the way a browser does, with the login of an account that belongs to you. It is not a documented interface: Anthropic can change or block it at any time, and using it may not be permitted under the terms of your account. Read Anthropic's current terms and usage policy yourself before you decide. You use it at your own risk and your own responsibility.
-- **Off by default.** Nothing runs until you type `ccacc lanes on`.
+- **Off by default.** Nothing runs until you type `ccacc lanes on`. The first time, ccacc shows a short notice about the free lane and asks you to accept it (`ccacc lanes on --yes`, or Yes in the Lanes tab) before the lanes start.
 - **No warranty.** The code is under the Apache License 2.0; see LICENSE.
 - **We have no server.** ccacc keeps your accounts, logins and usage on your machine and sends them nowhere but to Anthropic and claude.ai, with your own login.
 

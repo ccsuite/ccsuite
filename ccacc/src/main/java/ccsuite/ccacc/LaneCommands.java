@@ -32,7 +32,7 @@ final class LaneCommands {
                 case "hold" -> hold(args);
                 case "limits" -> Reply.ok(String.join("\n", (host != null && host.free != null ? host.free.estimator : FreeEstimator.fromLedger(ledger, store.load().lanes(), java.time.Instant.now())).limitLines()));
                 case "zones" -> zones(args);   // read-only (PRP 86)
-                case "on", "off" -> onOff(sub.equals("on"));
+                case "on", "off" -> onOff(sub.equals("on"), args.contains("--yes"));
                 case "org" -> new OrgLaneCommands(store, host).run(args);
                 case "set" -> set(args);
                 case "free-accounts" -> accounts(args);
@@ -88,7 +88,12 @@ final class LaneCommands {
         return Reply.ok("free lane hold " + args.get(2) + (args.get(2).equals("on") ? ": new requests get 503 until it is turned off or the app restarts" : ""));
     }
 
-    Reply onOff(boolean on) {
+    Reply onOff(boolean on, boolean accept) {
+        if (on) {
+            var accepted = host != null ? !FreeNotice.needed(host.lanes()) : !FreeNotice.needed(store.load().lanes());
+            if (!accepted && !accept) return Reply.error(FreeNotice.refusal());
+            if (!accepted) change(FreeNotice::accept);
+        }
         if (host != null) host.enable(on);
         else change(l -> l.enabled(on));
         return Reply.ok("lanes " + (on ? "on" : "off") + (host == null ? " in the settings; ccacc is not running, it applies at the next start" : ""));
