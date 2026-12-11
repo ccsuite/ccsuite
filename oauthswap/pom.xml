@@ -62,7 +62,7 @@
             <version>4.7.6</version>
         </dependency>
 
-        <!-- Logging: terse converters per project standard -->
+        <!-- Logging -->
         <dependency>
             <groupId>org.slf4j</groupId>
             <artifactId>slf4j-api</artifactId>
@@ -72,11 +72,6 @@
             <groupId>ch.qos.logback</groupId>
             <artifactId>logback-classic</artifactId>
             <version>1.4.14</version>
-        </dependency>
-        <dependency>
-            <groupId>io.github.xyz-jphil</groupId>
-            <artifactId>xyz-jphil-logback-converters</artifactId>
-            <version>1.0</version>
         </dependency>
 
         <!-- Testing -->

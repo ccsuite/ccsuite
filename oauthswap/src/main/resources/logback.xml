@@ -3,25 +3,21 @@
     <statusListener class="ch.qos.logback.core.status.NopStatusListener" />
 
     <!-- Console: WARN+ only, to stderr, so stdout stays clean for CLI output -->
-    <appender name="CONSOLE" class="xyz.jphil.logback.TerseAppender">
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
         <target>System.err</target>
         <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
             <level>WARN</level>
         </filter>
-        <encoder class="xyz.jphil.logback.TerseEncoder">
-            <classNameWidth>15</classNameWidth>
-            <includeDate>false</includeDate>
-            <millisPrecision>1</millisPrecision>
+        <encoder>
+            <pattern>%d{HH:mm:ss.S} %-5level %logger{15} - %msg%n</pattern>
         </encoder>
     </appender>
 
     <!-- File: full INFO+ trail of registers/switches -->
-    <appender name="FILE" class="xyz.jphil.logback.TerseFileAppender">
+    <appender name="FILE" class="ch.qos.logback.core.FileAppender">
         <file>${user.home}/xyz-jphil/ccapis/logs/claudeswap.log</file>
-        <encoder class="xyz.jphil.logback.TerseFileEncoder">
-            <classNameWidth>20</classNameWidth>
-            <includeDate>true</includeDate>
-            <millisPrecision>3</millisPrecision>
+        <encoder>
+            <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level %logger{20} - %msg%n</pattern>
         </encoder>
     </appender>
 
