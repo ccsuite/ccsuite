@@ -35,27 +35,15 @@ ccacc can run a second local lane, the **free lane**, that lets Claude Code talk
 
 **2. A short cushion for people who already pay.** Everyone who works all day in Claude Code eventually runs into the five-hour or the weekly limit by accident or by not paying attention. The free lane lets you finish a thought on your own free account while the paid window resets. It is a cushion for an hour, never a replacement for a plan. This is also why ccacc exists in the first place: its core job is to show your usage, so that you see the limit coming and do not hit it.
 
-#### Free is not a substitute for paid: the arithmetic
-
-We measured both routes with the same Claude-Code-sized request (about 19,000 tokens of context per turn, 14 tools). The paid route keeps the context in the prompt cache; the free route sends it again in full on every turn.
-
-- **One five-hour window:** a paid seat serves about 2,900 Sonnet turns. A free account serves about 130. That is about 23 free accounts, each in a fresh window, to match one paid window on Sonnet (about 31 on Haiku). Not 5 times: more than 20 times.
-- **One week:** the weekly cap is what limits a paid seat (it reaches it after about 5.8 full windows), while a free account barely touches its weekly cap. Over a whole week, one paid seat serves about 17,000 Sonnet turns and one free account about 3,900 if you use every window: about 4 free accounts per paid seat. A person who works through a day lives in the five-hour number, not the weekly one.
-- **Speed:** through the free route Sonnet is about 1.5 times slower in total and about 5 times slower to the first visible text. Haiku is about 2.6 times slower. The free route has no streaming and no prompt cache.
-
-These are our measurements on one paid subscription seat, one request shape and one day in November 2026. Your numbers will differ, and Anthropic can change any limit at any time.
-
-So: for real work, buy a paid plan, or run a model of your own on your own hardware. The free lane will not carry a working day, and it is not meant to.
-
 #### Read this before you turn it on
 
 - **Unofficial.** ccacc is an independent project. It is not made, endorsed or supported by Anthropic. "Claude" and "Claude Code" are Anthropic's trademarks.
 - **Your own accounts only.** The free lane drives claude.ai the way a browser does, with the login of an account that belongs to you. It is not a documented interface: Anthropic can change or block it at any time, and using it may not be permitted under the terms of your account. Read Anthropic's current terms and usage policy yourself before you decide. You use it at your own risk and your own responsibility.
-- **One person, one set of accounts, for yourself.** The free lane is outside its purpose, and unsupported, when it is used to share accounts between people, to rotate many accounts so as not to pay, to serve a team or a product, or to run unattended automation.
 - **Off by default.** Nothing runs until you type `ccacc lanes on`.
 - **No warranty.** The code is under the Apache License 2.0; see LICENSE.
 - **We have no server.** ccacc keeps your accounts, logins and usage on your machine and sends them nowhere but to Anthropic and claude.ai, with your own login.
 
+**Please use it sparingly.** We strongly recommend that you watch your own usage rate in ccacc, measure it, and buy paid Claude accounts sized to match it. For practical work, paid accounts are the right answer, or a model you host yourself. The free lane is meant for two things only: cushioning a spike when a paid window runs out, and a demo for people who have not yet used Claude Code. Please do not abuse free Claude.
 
 ### Install
 
