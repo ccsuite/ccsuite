@@ -13,7 +13,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '25', cache: maven }
       - name: Released curlimpersonate 1.0 instead of the local SNAPSHOT
-        run: sed -i "s/1.0.1-SNAPSHOT/1.0/" webclient/pom.xml   # UI screenshots do not need the unreleased Apple-silicon fix
+        run: sed -i '' 's/1.0.1-SNAPSHOT/1.0/' webclient/pom.xml   # UI screenshots do not need the unreleased Apple-silicon fix
       - name: Build the jar for this Mac (host JavaFX natives)
         run: mvn -B -q -pl ccacc -am package -DskipTests 2>&1 | tail -20; ls -la ccacc/target/*.jar
       - name: Invented accounts
