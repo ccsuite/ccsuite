@@ -35,8 +35,8 @@ class TrayPlaceTest {
     }
 
     @Test void theSizeTravelsInTheWindowDataAndAnOldCardWithoutOneGetsTheDefault() {
-        var w = new TrayWindow("cgw-taskbar-card", 10, 101, 27, e -> {});
-        var c = OnBar.of(1, w.data(), "cgw-taskbar-card");
+        var w = new TrayWindow("second-taskbar-card", 10, 101, 27, e -> {});
+        var c = OnBar.of(1, w.data(), "second-taskbar-card");
         assertEquals(10, c.order());
         assertEquals(27, c.length(true));
         assertEquals(101, c.length(false));
