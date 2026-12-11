@@ -22,7 +22,7 @@ final class ServersPane extends VBox implements Page {
     final Parts parts;
     final TrayItems items;
     final CheckBox watch = new CheckBox("Account watcher"), widget = new CheckBox("Usage widget"), card = new CheckBox("Card in the taskbar"),
-            floating = new CheckBox("Floating usage window"), sideBar = new CheckBox("Bar on the left edge (compact, vertical)"), server = new CheckBox("Local server"), gate = new CheckBox("Gate"), relay = new CheckBox("Relay");
+            floating = new CheckBox("Floating usage window"), onTop = new CheckBox("Keep the usage window above other windows"), unified = new CheckBox("One widget for every lane (free, paid, one per organisation); applies at the next start"), sideBar = new CheckBox("Bar on the left edge (compact, vertical)"), server = new CheckBox("Local server"), gate = new CheckBox("Gate"), relay = new CheckBox("Relay");
     final Button resetPos = new Button("Put the usage window back in its corner");
     final Label watchNote = note(), widgetNote = note(), serverNote = note(), gateNote = note(), relayNote = note();
     final GateSettingsPane gateSettings;
@@ -42,6 +42,8 @@ final class ServersPane extends VBox implements Page {
         grid.addRow(row++, widget, widgetNote);
         grid.addRow(row++, indent(card), new Label());
         grid.addRow(row++, indent(floating), new Label());
+        grid.addRow(row++, indent(onTop), new Label());
+        grid.addRow(row++, indent(unified), new Label());
         grid.addRow(row++, indent(sideBar), new Label());
         resetPos.setStyle("-fx-padding: 4 10 4 10;");
         grid.addRow(row++, new javafx.scene.layout.HBox(24, new Label(), resetPos), new Label());
@@ -54,8 +56,10 @@ final class ServersPane extends VBox implements Page {
         getChildren().addAll(grid, gateSettings);
         wire(watch, parts::watch);
         wire(widget, parts::widget);
-        wire(card, on -> { if (parts.widget != null) parts.widget.taskbar(on); });
-        wire(floating, on -> { if (parts.widget != null) parts.widget.floating(on); });
+        wire(card, parts::card);
+        wire(floating, parts::floating);
+        wire(onTop, parts::usageOnTop);
+        wire(unified, on -> { parts.settings.unifiedWidget(on); parts.store.save(parts.settings); });
         wire(sideBar, on -> { if (parts.widget != null) parts.widget.sideBar(on); });
         resetPos.setOnAction(e -> { if (parts.widget != null) parts.widget.resetPosition(); });
         wire(server, parts::server);
@@ -98,14 +102,19 @@ final class ServersPane extends VBox implements Page {
             var w = parts.widget;
             watch.setSelected(parts.watcher != null);
             watchNote.setText(parts.watcher == null ? "off: Claude Code stays where it is, nothing is read" : "mode " + parts.watcher.mode().name().toLowerCase());
-            widget.setSelected(w != null);
-            widgetNote.setText(w == null ? "off" : WINDOWS ? "the usage window; the taskbar card is optional (Windows 10 style taskbars)" : "the usage window, always on top");
-            resetPos.setDisable(w == null);
-            card.setDisable(w == null);
-            card.setSelected(w != null && w.taskbarOn());
-            floating.setDisable(w == null);
-            floating.setSelected(w != null && w.floatingOn());
-            sideBar.setDisable(w == null);
+            var on = parts.widgetOn();
+            var old = w != null;   // the old paid widget has a side bar and a remembered position; the one widget for every lane has neither
+            widget.setSelected(on);
+            widgetNote.setText(!on ? "off" : WINDOWS ? "one widget for every lane (free, paid, one per organisation); the taskbar card is optional" : "one widget for every lane, always on top");
+            resetPos.setDisable(!old);
+            card.setDisable(!on);
+            card.setSelected(parts.cardOn());
+            floating.setDisable(!on);
+            floating.setSelected(parts.floatingOn());
+            onTop.setSelected(parts.usageOnTop());
+            onTop.setDisable(parts.laneWidget == null);
+            unified.setSelected(parts.settings.unifiedWidget());
+            sideBar.setDisable(!old);
             sideBar.setSelected(w != null && w.sideBar());
             server.setSelected(parts.server.running());
             serverNote.setText(items.serverNote().strip());

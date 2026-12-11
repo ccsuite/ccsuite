@@ -18,7 +18,7 @@ public final class AllPage {
         return Consolidated.of(list.stream().map(AllPage::row).toList());
     }
 
-    /** {5h usage, 5h time gone, weekly usage, weekly time gone} of one account, NaN where it has none. */
+    /** {5h usage, 5h time gone, weekly usage, weekly time gone, weight} of one account, NaN where it has none; the weight is its plan size (the tier: 1, 5, 20), 1 for a free account. */
     static double[] row(AccountUsage a) {
         var d = a.usageData();
         var five = d == null ? null : d.fiveHour();
@@ -27,7 +27,8 @@ public final class AllPage {
             five == null ? Double.NaN : five.utilization(),
             five == null || five.resetsAt() == null ? Double.NaN : CardView.elapsed(five.resetsAt(), FIVE_HOURS),
             week == null ? Double.NaN : week.utilization(),
-            week == null || week.resetsAt() == null ? Double.NaN : CardView.elapsed(week.resetsAt(), WEEK)};
+            week == null || week.resetsAt() == null ? Double.NaN : CardView.elapsed(week.resetsAt(), WEEK),
+            Math.max(1, a.credential().tier())};
     }
 
     /** The page, or null with fewer than two accounts or no data to average. */

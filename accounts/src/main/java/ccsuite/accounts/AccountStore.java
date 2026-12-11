@@ -33,6 +33,9 @@ public final class AccountStore {
 
     public boolean isRegistered(String id) { return Files.exists(file(id)); }
 
+    /** Removes the snapshot of an account (it was moved to another store). */
+    public void remove(String id) throws IOException { Files.deleteIfExists(file(id)); }
+
     public ClaudeCodeAccount load(String id) throws IOException {
         return mapper.readValue(file(id).toFile(), ClaudeCodeAccount.class);
     }

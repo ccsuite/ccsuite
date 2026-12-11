@@ -41,6 +41,9 @@ public final class ClaudeSwapCli implements Callable<Integer> {
 
     @Spec CommandSpec spec;
 
+    /** What the accounts are seen through; a host that splits accounts into lanes (ccacc) narrows them to the lane of the folder this tool works on, so a command here never reaches another organisation's account. */
+    public static java.util.function.UnaryOperator<CCAPIsCredentials> credentialsView = c -> c;
+
     SwapService service() {
         try {
             var mapper = new ObjectMapper()
@@ -51,7 +54,7 @@ public final class ClaudeSwapCli implements Callable<Integer> {
             var store = new AccountStore(root, mapper);
             var mgr = credentialsXml != null ? new CredentialsManager(credentialsXml) : new CredentialsManager();
             CCAPIsCredentials creds = mgr.credentialsFileExists() ? mgr.load() : new CCAPIsCredentials();   // a new machine has no accounts yet
-            return new SwapService(live, store, creds, mgr.getCredentialsPath());
+            return new SwapService(live, store, claudeHome != null ? creds : credentialsView.apply(creds), mgr.getCredentialsPath());
         } catch (Exception e) {
             throw new RuntimeException("Initialization failed: " + e.getMessage(), e);
         }

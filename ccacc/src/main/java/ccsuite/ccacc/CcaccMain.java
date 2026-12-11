@@ -43,6 +43,8 @@ public final class CcaccMain {
             case TOKENCHECK -> System.exit(TokenCheck.run(rest));
             case STOPGATE -> System.exit(stopGate());
             case FCLAUDE -> System.exit(Fclaude.run(rest));
+            case PCLAUDE -> System.exit(Pclaude.run(rest));
+            case LANE -> System.exit(LaneLauncher.run(rest));
             case TRIM -> System.exit(ccsuite.ccacc.trim.TrimCli.run(rest, () -> CallsCli.openFromApp().map(open -> !open.isEmpty())));
         }
     }
@@ -67,6 +69,7 @@ public final class CcaccMain {
             var reply = ControlClient.send(Control.defaultFile(), java.util.List.of(rest));
             if (reply.isPresent()) return print(reply.get());
         }
+        if (!sandbox) ClaudeSwapCli.credentialsView = c -> new LaneView(c, () -> new CcaccSettingsStore().load(), l -> l.paid() && l.configDir() == null);   // the normal folder works on the accounts of its own lane only
         return new CommandLine(new ClaudeSwapCli()).setCommandName("ccacc").execute(rest);
     }
 

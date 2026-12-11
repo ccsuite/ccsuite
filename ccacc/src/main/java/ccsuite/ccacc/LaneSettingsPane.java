@@ -16,7 +16,7 @@ import javafx.scene.layout.VBox;
 final class LaneSettingsPane extends VBox {
 
     final Parts parts;
-    final TextField five = new TextField(), week = new TextField(), slots = new TextField(), every = new TextField(), fresh = new TextField(), spread = new TextField(),
+    final TextField pinHold = new TextField(), pinMemory = new TextField(), five = new TextField(), week = new TextField(), slots = new TextField(), every = new TextField(), fresh = new TextField(), spread = new TextField(),
             pclaudePort = new TextField(), fclaudePort = new TextField(), accounts = new TextField();
     final ChoiceBox<String> chatReuse = new ChoiceBox<>();
     final ComboBox<String> paidPin = new ComboBox<>();
@@ -34,6 +34,8 @@ final class LaneSettingsPane extends VBox {
         row = add(grid, row, "Free five-hour limit (% of the window a free account is used up to)", five);
         row = add(grid, row, "Free weekly limit (%)", week);
         row = add(grid, row, "Calls at once per free account (applies at the next start)", slots);
+        row = add(grid, row, "pclaude keeps a conversation in its organisation for (minutes after its last call)", pinHold);
+        row = add(grid, row, "Conversation pins are remembered across a restart for (hours; applies at the next start)", pinMemory);
         row = add(grid, row, "Ping a free account every (minutes)", every);
         row = add(grid, row, "A reading is fresh for (minutes)", fresh);
         row = add(grid, row, "Spread the pings over (seconds)", spread);
@@ -66,6 +68,8 @@ final class LaneSettingsPane extends VBox {
         five.setText(percent(l.freeFiveLimit()));
         week.setText(percent(l.freeWeekLimit()));
         slots.setText(String.valueOf(l.perAccountSlots()));
+        pinHold.setText(String.valueOf(l.paidPinHoldMinutes()));
+        pinMemory.setText(String.valueOf(l.pinMemoryHours()));
         every.setText(String.valueOf(l.freePingEveryMinutes()));
         fresh.setText(String.valueOf(l.freePingFreshMinutes()));
         spread.setText(String.valueOf(l.freePingSpreadSeconds()));
@@ -95,6 +99,8 @@ final class LaneSettingsPane extends VBox {
             failed.add("a limit is a number, as percent (for example 97)");
         }
         fields.put("perAccountSlots", same(slots, String.valueOf(l.perAccountSlots())));
+        fields.put("paidPinHoldMinutes", same(pinHold, String.valueOf(l.paidPinHoldMinutes())));
+        fields.put("pinMemoryHours", same(pinMemory, String.valueOf(l.pinMemoryHours())));
         fields.put("freePingEveryMinutes", same(every, String.valueOf(l.freePingEveryMinutes())));
         fields.put("freePingFreshMinutes", same(fresh, String.valueOf(l.freePingFreshMinutes())));
         fields.put("freePingSpreadSeconds", same(spread, String.valueOf(l.freePingSpreadSeconds())));

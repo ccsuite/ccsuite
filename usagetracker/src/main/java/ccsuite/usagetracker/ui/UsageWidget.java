@@ -277,6 +277,7 @@ public class UsageWidget extends Application {
         }
         taskbarCard = new ccsuite.usagetracker.taskbar.TaskbarCard();
         taskbarCard.glow(uiSettings.glow());
+        taskbarCard.fableRow(uiSettings.fableRow());
         if (modeLabel != null) taskbarCard.modeLabel(modeLabel);
         taskbarCard.onRefresh(this::rereadFromCard);
         taskbarCard.onActivate(page -> { var h = activateHandler; if (h != null) Platform.runLater(() -> h.accept(page.credential().id())); });

@@ -7,12 +7,13 @@ import javafx.scene.control.ButtonType;
 final class SwitchConfirm {
 
     static void ask(Parts parts, String id) {
-        if (parts.watcher == null) { tell("Turn the account watcher on to switch accounts."); return; }
-        if (id.equals(parts.bridge.activeId)) { tell(id + " is already the account Claude Code uses."); return; }
+        var watcher = parts.watcherFor(id);
+        if (watcher == null) { tell("Turn the account watcher on to switch accounts."); return; }
+        if (id.equals(parts.bridgeFor(id).activeId)) { tell(id + " is already the account Claude Code uses."); return; }
         var ask = new Alert(Alert.AlertType.CONFIRMATION, "Make " + id + " the account Claude Code uses?", ButtonType.OK, ButtonType.CANCEL);
         ask.setTitle("ccacc");
         ask.setHeaderText("Switch to " + id);
-        if (ask.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.OK) parts.watcher.requestSwitch(id);
+        if (ask.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.OK) watcher.requestSwitch(id);
     }
 
     static void tell(String text) {

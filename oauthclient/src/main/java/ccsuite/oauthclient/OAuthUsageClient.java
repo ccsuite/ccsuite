@@ -125,7 +125,18 @@ public final class OAuthUsageClient {
         var h5 = data.get("five_hour");
         var d7 = data.get("seven_day");
         return new AccountUsage(pct(h5), resetsAt(h5), pct(d7), resetsAt(d7),
-                elapsedPct(resetsAt(d7), SEVEN_DAY_SECONDS));
+                elapsedPct(resetsAt(d7), SEVEN_DAY_SECONDS), fablePct(data));
+    }
+
+    /** The Fable weekly limit of an Ultra account: the limits[] entry of kind weekly_scoped whose model is named Fable; null when the answer has none. */
+    static Double fablePct(JsonNode data) {
+        for (var l : data.path("limits")) {
+            if (!"weekly_scoped".equals(l.path("kind").asText())) continue;
+            if (!"Fable".equalsIgnoreCase(l.path("scope").path("model").path("display_name").asText())) continue;
+            var p = l.has("percent_precise") ? l.get("percent_precise") : l.get("percent");
+            return p == null || p.isNull() ? null : p.asDouble();
+        }
+        return null;
     }
 
     /** Fraction (0..100) of a fixed window already elapsed, derived from its reset instant. */

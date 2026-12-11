@@ -211,7 +211,9 @@ final class AccountsPane extends VBox implements Page {
         ask.setHeaderText(null);
         if (ask.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) return;
         try {
-            parts.core.swap.register(Optional.of(c.id()));
+            // an account of a lane with its own login folder (yclaude): its login is in that folder, not in Claude Code's normal one
+            var lane = parts.core.laneCore(parts.core.lanes().laneOf(c));
+            (lane != null ? lane.swap : parts.core.swap).register(Optional.of(c.id()));
             note.setText("Saved the current Claude Code login for " + c.id() + ".");
         } catch (RuntimeException | IOException e) {
             note.setText(String.valueOf(e.getMessage()));

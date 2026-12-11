@@ -19,7 +19,7 @@ import java.util.stream.*;
  * currently-active account, whose token is always read live (never refreshed here — Claude Code
  * owns it), matching {@link UsageService}'s own policy.
  */
-public final class AccountRouter {
+public final class AccountRouter implements PaidRouter {
 
     private static final Logger log = LoggerFactory.getLogger(AccountRouter.class);
     private static final double MIN_HEADROOM = 5.0;
@@ -125,13 +125,13 @@ public final class AccountRouter {
     }
 
     /** The usages of the accounts the proxy may serve from: monitor-only accounts are watched, never routed to. */
-    private Map<String, AccountUsage> servableUsages() {
+    @Override public Map<String, AccountUsage> servableUsages() {
         var out = new LinkedHashMap<String, AccountUsage>();
         usages.forEach((id, u) -> { if (swap.isServable(id)) out.put(id, u); });
         return out;
     }
 
-    private Map<String, Double> limitPercents() {
+    @Override public Map<String, Double> limitPercents() {
         return swap.eligible().stream().collect(Collectors.toMap(CCAPICredential::id, CCAPICredential::claudeCodeLimitPercent));
     }
 }

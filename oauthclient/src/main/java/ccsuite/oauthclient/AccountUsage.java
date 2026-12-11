@@ -15,7 +15,13 @@ import java.time.format.DateTimeParseException;
 public record AccountUsage(
         Double fiveHourPct, String fiveHourResetsAt,
         Double sevenDayPct, String sevenDayResetsAt,
-        Double sevenDayElapsedPct) {
+        Double sevenDayElapsedPct,
+        Double fablePct) {
+
+    /** A reading without a Fable limit (every plan but Ultra). */
+    public AccountUsage(Double fiveHourPct, String fiveHourResetsAt, Double sevenDayPct, String sevenDayResetsAt, Double sevenDayElapsedPct) {
+        this(fiveHourPct, fiveHourResetsAt, sevenDayPct, sevenDayResetsAt, sevenDayElapsedPct, null);
+    }
 
     /** Highest of the available window utilizations, or {@code null} if none known. */
     public Double utilization() {

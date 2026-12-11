@@ -31,9 +31,11 @@ public final class UsageDetails {
         }
         age(sb, a, all);
         var d = a.usageData();
-        sb.append("\n5-hour window\n");
         var five = d == null ? null : d.fiveHour();
-        if (five == null) sb.append("  no reading\n");
+        var ultra = five == null && d != null && d.fable() != null;   // an Ultra account has no 5-hour window
+        sb.append("\n5-hour window\n");
+        if (ultra) sb.append("  none on this plan\n");
+        else if (five == null) sb.append("  no reading\n");
         else {
             var gone = five.resetsAt() == null ? Double.NaN : elapsed(five.resetsAt(), FIVE_HOURS);
             window(sb, five.utilization(), gone, five.resetsAt(), "window has reset, nothing used since");
@@ -45,6 +47,11 @@ public final class UsageDetails {
             var gone = week.resetsAt() == null ? Double.NaN : elapsed(week.resetsAt(), WEEK);
             window(sb, week.utilization(), gone, week.resetsAt(), c.tier() == 0 ? "not known (a free account has no weekly reset)" : "window has reset, nothing used since");
             sb.append("  Cool-down: ").append(coolDown(a, week)).append("\n");
+        }
+        if (ultra) {
+            sb.append("\nFable weekly limit\n");
+            var fable = d.fable();
+            window(sb, fable.utilization(), fable.resetsAt() == null ? Double.NaN : elapsed(fable.resetsAt(), WEEK), fable.resetsAt(), "with the week");
         }
         if (!all) back(sb, d);
         extra(sb, "7-Day Opus", d == null ? null : d.sevenDayOpus());

@@ -59,7 +59,7 @@ final class Commands {
     Reply doSwitch(String id) throws Exception {
         if (parts == null) throw new IllegalStateException("ccacc is not running");
         SwitchResult r;
-        var watcher = parts.watcher;
+        var watcher = id == null ? parts.watcher : parts.watcherFor(id);   // an account of another organisation is switched in ITS lane
         if (watcher != null) r = watcher.switchNow(id);
         else {
             r = id == null ? swap.switchNext() : swap.switchTo(id);
@@ -75,7 +75,7 @@ final class Commands {
         if (parts == null) throw new IllegalStateException("ccacc is not running");
         String id = null;
         for (var i = 1; i < args.size(); i++) if (args.get(i).equals("--id") && i + 1 < args.size()) id = args.get(++i);
-        var cred = swap.register(Optional.ofNullable(id));
+        var cred = (parts != null && id != null ? parts.swapFor(id) : swap).register(Optional.ofNullable(id));
         return Reply.ok("Registered " + cred.id() + " (" + cred.email() + ")");
     }
 

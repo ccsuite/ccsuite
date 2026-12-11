@@ -66,15 +66,46 @@ class CardScreenshotTest {
         shoot(list, "taskbar-card.png");
     }
 
+    @Test void theCardWithTheLaneStrip() throws Exception {
+        var list = new ArrayList<AccountUsage>();
+        list.add(account("zed", true, 22, 200, 9, 150));
+        var view = new CardView();
+        view.glow = false;
+        view.lanes(java.util.List.of(new LaneDot("free", "Free", "#2e9d4f"), new LaneDot("main", "Main", "#1e88e5"), new LaneDot("zed", "ZED", "#8e44ad")), "zed");
+        view.modeLabel = () -> "auto";
+        var canvas = onFx(() -> { view.set(list); var c = new Canvas(143, 66); view.draw(c.getGraphicsContext2D(), 143, 66); return c; });
+        var shot = onFx(() -> { var box = new HBox(canvas); box.setStyle("-fx-background-color: #202020; -fx-padding: 12;"); new Scene(box); var p = new SnapshotParameters(); p.setTransform(Transform.scale(4, 4)); return box.snapshot(p, null); });
+        var out = new BufferedImage((int) shot.getWidth(), (int) shot.getHeight(), BufferedImage.TYPE_INT_ARGB);
+        var reader = shot.getPixelReader();
+        for (var y = 0; y < out.getHeight(); y++) for (var x = 0; x < out.getWidth(); x++) out.setRGB(x, y, reader.getArgb(x, y));
+        var file = Path.of(System.getProperty("screenshots")).resolve("taskbar-card-lanes.png");
+        Files.createDirectories(file.getParent());
+        ImageIO.write(out, "png", file.toFile());
+    }
+
     @Test void anAccountWithNoFiveHourLimit() throws Exception {
         var weekOnly = account("eve", true, 0, 0, 12, 155);
         weekOnly.usageData().fiveHour(null);
         shoot(new ArrayList<>(java.util.List.of(weekOnly)), "taskbar-card-no-5h.png");
     }
 
-    static void shoot(ArrayList<AccountUsage> list, String name) throws Exception {
+    /** Ultra accounts: no 5-hour window, a Fable weekly limit (a glowing violet bar). Invented numbers; Fable at 62%, at 83% and used up. */
+    @Test void anUltraAccountWithTheFableRow() throws Exception {
+        var list = new ArrayList<AccountUsage>();
+        for (var f : new double[]{62, 83, 100}) {
+            var a = account("ul" + (int) f, f == 62, 0, 0, f == 100 ? 70 : 41, 80);
+            a.usageData().fiveHour(null).fable(new Usage().utilization(f).resetsAt(OffsetDateTime.now().plusHours(80)));
+            a.credential().tier(20);
+            list.add(a);
+        }
+        shoot(list, "taskbar-card-ultra-fable.png", true);
+    }
+
+    static void shoot(ArrayList<AccountUsage> list, String name) throws Exception { shoot(list, name, false); }
+
+    static void shoot(ArrayList<AccountUsage> list, String name, boolean glow) throws Exception {
         var view = new CardView();
-        view.glow = false;
+        view.glow = glow;
         view.modeLabel = () -> "auto";
         var w = 143.0;
         var h = 66.0;

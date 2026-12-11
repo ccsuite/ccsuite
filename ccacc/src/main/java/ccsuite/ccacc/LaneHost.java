@@ -19,7 +19,23 @@ final class LaneHost {
         this.accounts = () -> core.creds.credentials();
         this.service = new LaneService(core.swap, core.store, core.live, core.usage, core.oauth);
         this.service.paidPin = () -> settings.lanes().paidPinOrNull();
+        this.service.paidSources = () -> paidSources(core);   // pclaude serves from the paid accounts of EVERY organisation, each with its own login folder and store
+        this.service.pinsFile = Path.of(System.getProperty("user.home"), "ccsuite", "ccacc", "pins", "paid-orgs.jsonl");
+        this.service.pinHold = () -> Duration.ofMinutes(Math.max(1, settings.lanes().paidPinHoldMinutes()));
+        this.service.pinMemory = Duration.ofHours(Math.max(1, settings.lanes().pinMemoryHours()));
         this.service.callLog = Path.of(System.getProperty("user.home"), "ccsuite", "ccacc", "lane-calls.jsonl");
+    }
+
+    /** The organisations pclaude serves from: every paid lane that is switched on and has an account it may serve from, the lane in Claude Code's own folder with the app's own switcher and store, the others with theirs. */
+    static List<LaneService.PaidSource> paidSources(Core core) {
+        var out = new ArrayList<LaneService.PaidSource>();
+        for (var l : core.lanes().lanes) {
+            if (l.free() || !core.settings.get().decl(l.id()).map(OrgLaneDecl::enabled).orElse(true)) continue;
+            var lc = core.laneCore(l);
+            var src = lc == null ? new LaneService.PaidSource(l.id(), core.swap, core.store, core.live, core.usage) : new LaneService.PaidSource(l.id(), lc.swap, lc.store, lc.live, lc.usage);
+            if (!src.swap().servable().isEmpty()) out.add(src);
+        }
+        return out;
     }
 
     LaneSettings lanes() { return settings.lanes(); }
@@ -32,6 +48,7 @@ final class LaneHost {
         l.notes = new CloseNotes(lanes(), Path.of(System.getProperty("user.home"), "ccsuite", "ccacc", "close-decisions.log"));   // PRP 86: warn and close lines, and the decision log; active at the next start of the lanes
         l.statusDir = Path.of(System.getProperty("user.home"), "ccsuite", "ccacc", "session-status");   // PRP 86 R4/R7: read by ccstatus
         if (lanes().bodyLog()) l.bodyLog = new BodyLog(Path.of(System.getProperty("user.home"), "ccsuite", "ccacc", "bodies"), lanes().bodyLogDays());   // PRP 87: off unless switched on; outside any repository
+        l.sessionAccount = ccsuite.localserver.lanes.SessionPins.file(Path.of(System.getProperty("user.home"), "ccsuite", "ccacc", "pins", "free-accounts.jsonl"), Duration.ofHours(Math.max(1, lanes().pinMemoryHours())));   // a conversation finds its account again after a crash
         l.start();
         free = l;
         service.start(lanes().specs(), l.available() ? l : null, 60);

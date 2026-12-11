@@ -33,9 +33,10 @@ final class LaneCommands {
                 case "limits" -> Reply.ok(String.join("\n", (host != null && host.free != null ? host.free.estimator : FreeEstimator.fromLedger(ledger, store.load().lanes(), java.time.Instant.now())).limitLines()));
                 case "zones" -> zones(args);   // read-only (PRP 86)
                 case "on", "off" -> onOff(sub.equals("on"));
+                case "org" -> new OrgLaneCommands(store, host).run(args);
                 case "set" -> set(args);
                 case "free-accounts" -> accounts(args);
-                default -> Reply.error("lanes: show | limits | zones [--room N] | open | drain | hold on|off | on | off | set <freeFiveLimit|freeWeekLimit|perAccountSlots|freePingEveryMinutes|freePingFreshMinutes|freePingSpreadSeconds|pclaudePort|fclaudePort|chatReuse|paidPin|bodyLog|bodyLogDays|costModel|termsPerCall|termsFreshPer10k|termsReadPer10k|termsColdPer10k|termsReplyPer10k|termsWarmSeconds|termsReplyChars|rateProbe|rateProbeEveryMinutes|rateProbeAccounts|rateProbeChars|rateProbeMinRoom|rateProbeMaxAgeMinutes> <value> | free-accounts <id,id|all>");
+                default -> Reply.error("lanes: show | org [...] | limits | zones [--room N] | open | drain | hold on|off | on | off | set <freeFiveLimit|freeWeekLimit|perAccountSlots|freePingEveryMinutes|freePingFreshMinutes|freePingSpreadSeconds|pclaudePort|fclaudePort|chatReuse|paidPin|bodyLog|bodyLogDays|costModel|termsPerCall|termsFreshPer10k|termsReadPer10k|termsColdPer10k|termsReplyPer10k|termsWarmSeconds|termsReplyChars|rateProbe|rateProbeEveryMinutes|rateProbeAccounts|rateProbeChars|rateProbeMinRoom|rateProbeMaxAgeMinutes> <value> | free-accounts <id,id|all>");
             };
         } catch (IllegalArgumentException e) {
             return Reply.error(e.getMessage());
@@ -101,6 +102,8 @@ final class LaneCommands {
             case "freeFiveLimit" -> l -> l.freeFiveLimit(fraction(key, value));
             case "freeWeekLimit" -> l -> l.freeWeekLimit(fraction(key, value));
             case "perAccountSlots" -> l -> l.perAccountSlots(atLeast(key, value, 1));
+            case "paidPinHoldMinutes" -> l -> l.paidPinHoldMinutes(atLeast(key, value, 1));   // read on every request
+            case "pinMemoryHours" -> l -> l.pinMemoryHours(atLeast(key, value, 1));
             case "freePingEveryMinutes" -> l -> l.freePingEveryMinutes(atLeast(key, value, 1));   // read again after every round
             case "freePingFreshMinutes" -> l -> l.freePingFreshMinutes(atLeast(key, value, 1));
             case "freePingSpreadSeconds" -> l -> l.freePingSpreadSeconds(atLeast(key, value, 0));
@@ -140,7 +143,7 @@ final class LaneCommands {
         };
         change(apply);
         if (host != null && key.equals("chatReuse")) System.setProperty("ccapi.chatReuse", host.lanes().chatReuseMode());   // the proxy reads it on every call, so it applies at once
-        return Reply.ok(key + " = " + value + (List.of("perAccountSlots", "pclaudePort", "fclaudePort", "bodyLog", "bodyLogDays").contains(key) ? " (applies when the lanes next start)" : ""));
+        return Reply.ok(key + " = " + value + (List.of("perAccountSlots", "pclaudePort", "fclaudePort", "bodyLog", "bodyLogDays", "pinMemoryHours").contains(key) ? " (applies when the lanes next start)" : ""));
     }
 
     Reply accounts(List<String> args) {

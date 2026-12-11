@@ -23,6 +23,8 @@ final class Parts {
     final LocalServerService server;
     final GateService gate;
     UsageWatcher watcher;
+    /** The watchers and token keepers of the paid lanes outside the normal folder. */
+    final LaneRunner laneRunner = new LaneRunner(this);
     UsageWidget widget;
     ccsuite.ccrelay.RelayAgent relay;
     /** The ports with modes over the paid and the free lane; set by the app once the gauges exist, null in tests. */
@@ -43,9 +45,12 @@ final class Parts {
                 BalancePlanner.of(cfg), cfg, bridge);
         watcher.mode(settings.watchMode());
         watcher.start();
+        laneRunner.mode(settings.watchMode());
+        laneRunner.sync();
     }
 
     void stopWatch() {
+        laneRunner.stopAll();
         if (watcher == null) return;
         watcher.stop();
         watcher = null;
@@ -61,7 +66,77 @@ final class Parts {
         settings.watchMode(m);
         store.save(settings);
         if (watcher != null) watcher.mode(m);
+        laneRunner.mode(m);
     }
+
+
+    // ---- lanes: the watcher and the bridge (last poll, active account) of each paid lane
+
+    static final WatchBridge NO_BRIDGE = new WatchBridge();
+
+    /** The lane an account belongs to, or null when the account is not known. */
+    OrgLane laneOfAccount(String id) {
+        if (core == null || id == null) return null;
+        var all = core.creds.credentials();
+        return all.stream().filter(c -> id.equals(c.id())).findFirst().map(c -> core.lanes().laneOf(c)).orElse(null);
+    }
+
+    /** The watcher of a lane: the main {@link #watcher} for the lane in the normal folder, the lane runner's for the others, null when it is not running. */
+    UsageWatcher watcherOf(OrgLane l) {
+        if (l == null || l.free()) return null;
+        if (l.configDir() == null) return watcher;
+        var r = laneRunner.running.get(l.id());
+        return r == null ? null : r.watcher();
+    }
+
+    /** The bridge of a lane (its last poll, active account and pending recommendation); an empty one when the lane has none running. */
+    WatchBridge bridgeOf(OrgLane l) {
+        if (l == null || l.free()) return NO_BRIDGE;
+        if (l.configDir() == null) return bridge;
+        var r = laneRunner.running.get(l.id());
+        return r == null ? NO_BRIDGE : r.bridge();
+    }
+
+    /** The switcher of the folder an account lives in: its lane's, else the normal folder's. */
+    ccsuite.oauthswap.SwapService swapFor(String accountId) {
+        var l = laneOfAccount(accountId);
+        var lc = l == null ? null : core.laneCore(l);
+        return lc != null ? lc.swap : core.swap;
+    }
+
+    /** For `ccacc lanes org status`: each lane, whether its watcher runs, its accounts with their last reading, and what the token keepers did lately. */
+    java.util.List<String> laneStatusLines() {
+        var out = new java.util.ArrayList<String>();
+        if (core == null) return out;
+        var lanes = core.lanes();
+        var all = core.creds.credentials();
+        for (var l : lanes.lanes) {
+            var on = settings.decl(l.id()).map(OrgLaneDecl::enabled).orElse(true);
+            var w = watcherOf(l);
+            out.add("%-9s %-10s %s%s".formatted(l.launcher(), l.name(), l.free() ? "free lane (see ccacc free)" : !on ? "switched off" : w == null ? "no watcher running" : "watcher " + w.mode().name().toLowerCase(), l.show() ? "" : "  (hidden)"));
+            if (l.free()) continue;
+            var b = bridgeOf(l);
+            for (var c : lanes.accountsOf(l, all)) {
+                var u = b.usages.get(c.id());
+                out.add("    %-6s %s%s".formatted(c.id(), u == null ? "no reading yet" : "5h " + TrayText.fiveHour(u) + "  week " + TrayText.week(u), c.id().equals(b.activeId) ? "   <- Claude Code is on it" : ""));
+            }
+        }
+        if (!laneRunner.log.isEmpty()) { out.add("token keepers:"); laneRunner.log.forEach(s -> out.add("    " + s)); }
+        return out;
+    }
+
+    boolean usageOnTop() { return settings.usageWindowOnTop(); }
+
+    /** Keeps the floating usage window above other windows, or not; applies at once and is saved. */
+    void usageOnTop(boolean on) {
+        settings.usageWindowOnTop(on);
+        store.save(settings);
+        if (laneWidget != null) laneWidget.window.onTop(on);
+    }
+
+    UsageWatcher watcherFor(String accountId) { var l = laneOfAccount(accountId); return l == null ? watcher : watcherOf(l); }
+
+    WatchBridge bridgeFor(String accountId) { var l = laneOfAccount(accountId); return l == null ? bridge : bridgeOf(l); }
 
     // ---- widget and taskbar card
 
@@ -71,17 +146,46 @@ final class Parts {
         catch (java.io.IOException e) { throw new IllegalStateException(e); }
     }
 
+    /** The one usage widget for every lane (card and floating window) when {@link CcaccSettings#unifiedWidget()}; else the old paid {@link #widget}. */
+    LaneWidget laneWidget;
+    /** Set by the app once the free gauges exist; the lane widget needs them. */
+    FreeGauges freeGauges;
+
     void startWidget() {
-        if (widget != null) return;
+        if (widget != null || laneWidget != null) return;
+        if (settings.unifiedWidget() && freeGauges != null) {
+            laneWidget = new LaneWidget(this, freeGauges, () -> settings.lanes());
+            laneWidget.start();
+            return;
+        }
         widget = new UsageWidget().hostedBy(core.usageSource, this::liveActiveId, () -> TrayText.autoOrOff(watcher == null ? null : watcher.mode()))
                 .onActivate(id -> SwitchConfirm.ask(this, id));
         widget.start(new Stage());
     }
 
     void stopWidget() {
+        if (laneWidget != null) { laneWidget.stop(); laneWidget = null; }
         if (widget == null) return;
         widget.shutdown();
         widget = null;
+    }
+
+    boolean widgetOn() { return widget != null || laneWidget != null; }
+
+    boolean cardOn() { return laneWidget != null ? laneWidget.cardOn() : widget != null && widget.taskbarOn(); }
+
+    boolean floatingOn() { return laneWidget != null ? laneWidget.floatingOn() : widget != null && widget.floatingOn(); }
+
+    void card(boolean on) { if (laneWidget != null) laneWidget.card(on); else if (widget != null) widget.taskbar(on); }
+
+    void floating(boolean on) { if (laneWidget != null) laneWidget.floating(on); else if (widget != null) widget.floating(on); }
+
+    /** Opens (or closes) the floating usage window; {@code freeLane} puts the free lane in front. Starts the widget first when it is off. FX thread. */
+    void toggleUsageWindow(boolean freeLane) {
+        if (!widgetOn()) widget(true);
+        var w = laneWidget;
+        if (w != null) { w.window.tab.showKind(freeLane); w.window.toggle(); return; }
+        if (widget != null) widget.floating(!widget.floatingOn());
     }
 
     void widget(boolean on) {

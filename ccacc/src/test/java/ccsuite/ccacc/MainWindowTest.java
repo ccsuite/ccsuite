@@ -184,7 +184,7 @@ class MainWindowTest {
         assertEquals(WatchMode.LOCKED, parts.watcher.mode(), "F7 is what the legend says it is");
         onFx(() -> { w.legend.getChildren().stream().map(n -> (javafx.scene.control.Button) n).filter(b -> b.getText().equals("F8 Paused")).findFirst().get().fire(); return null; });
         assertEquals(WatchMode.PAUSED, parts.watcher.mode(), "the legend item is a button that does the same thing");
-        onFx(() -> { w.show(w.freeTab); w.sync(); return null; });
+        onFx(() -> { w.showFree(); w.sync(); return null; });
         var free = onFx(() -> w.legend.getChildren().stream().map(n -> ((javafx.scene.control.Button) n).getText()).toList());
         assertFalse(free.contains("F7 Locked"), "the legend follows the tab in front: " + free);
         assertTrue(free.contains("F5 Read now"));
@@ -239,7 +239,7 @@ class MainWindowTest {
         onFx(() -> { w.show(); return null; });
         onFx(() -> null);   // the window shows first, the tab in front is started right after
         assertTrue(onFx(() -> w.paid.active));
-        for (var tab : java.util.List.of(w.freeTab, w.lanesTab, w.serversTab, w.manageTab)) {
+        for (var tab : java.util.List.of(w.orgLanesTab, w.lanesTab, w.serversTab, w.manageTab)) {
             onFx(() -> { w.tabs.getSelectionModel().select(tab); return null; });   // what a click does: no sync() called here
             var page = w.pages.get(tab);
             assertTrue(onFx(() -> activeOf(page)), tab.getText() + " must be running once it is in front");
@@ -254,6 +254,7 @@ class MainWindowTest {
             case LanesPane l -> l.active;
             case ServersPane s -> s.active;
             case AccountsPane a -> a.active;
+            case OrgLanesPane o -> o.active;
             default -> false;
         };
     }

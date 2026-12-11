@@ -42,11 +42,31 @@ public final class PaidLane implements Lane {
      *  HTTP/2's single shared connection lost 93 of 100 calls to RST_STREAM, HTTP/1.1 lost 56; below that they are equally fast. */
     private static final HttpClient HTTP = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).connectTimeout(Duration.ofSeconds(30)).build();
 
-    final AccountRouter router;
+    final PaidRouter router;
+    /** Where each conversation was last served (its organisation): the prompt cache is the organisation's, so a conversation stays in one while it has room, as the free lane keeps one on its account. */
+    volatile ccsuite.localserver.lanes.SessionPins pins = new ccsuite.localserver.lanes.SessionPins();
+    /** A conversation untouched for longer than this has lost its prompt cache anyway, so it may be balanced to any organisation again. Read on every request. */
+    volatile java.util.function.Supplier<java.time.Duration> pinHold = () -> java.time.Duration.ofMinutes(60);
+
+    public PaidLane pins(ccsuite.localserver.lanes.SessionPins pins, java.util.function.Supplier<java.time.Duration> hold) { this.pins = pins; this.pinHold = hold; return this; }
     /** The one account this lane may use, or null/blank for the usual ranking. Read on every request, so it changes at once. */
     volatile java.util.function.Supplier<String> pin = () -> null;
 
-    public PaidLane(AccountRouter router) { this.router = router; }
+    public PaidLane(PaidRouter router) { this.router = router; }
+
+    /**
+     * The order to try accounts in. A conversation already served in an organisation tries that organisation's accounts first (best first, spread over what is in flight) and only then the
+     * others; with none of its organisation's accounts having room it goes to the best of the rest, and the next served call pins it there. A new conversation takes the ranking as it is.
+     */
+    static List<String> order(List<String> ranked, java.util.function.Function<String, String> orgOf, String pinnedOrg, java.util.function.UnaryOperator<List<String>> spread) {
+        if (pinnedOrg == null) return spread.apply(ranked);
+        var within = ranked.stream().filter(id -> pinnedOrg.equals(orgOf.apply(id))).toList();
+        if (within.isEmpty()) return spread.apply(ranked);
+        var rest = ranked.stream().filter(id -> !pinnedOrg.equals(orgOf.apply(id))).toList();
+        var out = new java.util.ArrayList<>(spread.apply(within));
+        out.addAll(spread.apply(rest));
+        return out;
+    }
 
     public PaidLane pin(java.util.function.Supplier<String> pin) { this.pin = pin; return this; }
 
@@ -72,7 +92,9 @@ public final class PaidLane implements Lane {
         var path = ex.getRequestURI().getRawPath();
         var pinned = pin.get();
         var isPinned = pinned != null && !pinned.isBlank();
-        var candidates = candidates(InFlight.spread(router.rankedCandidates()), pinned);
+        var key = ccsuite.localserver.lanes.SessionKeys.of(body);
+        var ranked = router.rankedCandidates();
+        var candidates = isPinned ? candidates(InFlight.spread(ranked), pinned) : order(ranked, router::orgOf, pins.get(key, pinHold.get()), InFlight::spread);
         if (candidates.isEmpty()) return fail(ex, 503, isPinned ? "the pinned paid account " + pinned + " has no headroom or cannot serve; not falling back to another account" : "no eligible account with headroom");
         var lastStatus = 0;
         var lastWhy = "no account could be tried";
@@ -98,6 +120,12 @@ public final class PaidLane implements Lane {
                     continue;
                 }
                 router.markServed(id);
+                if (r.statusCode() < 400 && key != null) {
+                    var org = router.orgOf(id);
+                    var was = pins.get(key);
+                    pins.put(key, org);
+                    if (was != null && !was.equals(org)) log.info("conversation {} moved from organisation {} to {}: its prompt cache starts again", key.substring(0, 8), was, org);
+                }
                 stream(r, ex);
                 return Result.done(r.statusCode(), id);
             } finally {

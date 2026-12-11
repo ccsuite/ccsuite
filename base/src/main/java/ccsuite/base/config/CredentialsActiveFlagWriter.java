@@ -29,8 +29,11 @@ public final class CredentialsActiveFlagWriter {
      *
      * @return true if the file was modified
      */
-    public static boolean setActive(Path xmlFile, String activeId) throws IOException {
-        if (xmlFile.getFileName().toString().endsWith(".json")) return setActiveJson(xmlFile, activeId);
+    public static boolean setActive(Path xmlFile, String activeId) throws IOException { return setActive(xmlFile, activeId, null); }
+
+    /** As above, but only the credentials whose id is in {@code scope} are touched (null: all). A lane marks its own active account without clearing the active account of another lane. */
+    public static boolean setActive(Path xmlFile, String activeId, java.util.Collection<String> scope) throws IOException {
+        if (xmlFile.getFileName().toString().endsWith(".json")) return setActiveJson(xmlFile, activeId, scope);
         var src = Files.readString(xmlFile, StandardCharsets.UTF_8);
         var out = new StringBuilder(src.length() + 64);
         var changed = false;
@@ -45,7 +48,7 @@ public final class CredentialsActiveFlagWriter {
             } else if (src.startsWith(TAG, i) && !isNameChar(src, i + TAG.length())) {
                 var end = elementEnd(src, i);
                 var elem = src.substring(i, end);
-                var rewritten = rewrite(elem, activeId);
+                var rewritten = rewrite(elem, activeId, scope);
                 if (!rewritten.equals(elem)) changed = true;
                 out.append(rewritten);
                 i = end;
@@ -59,11 +62,12 @@ public final class CredentialsActiveFlagWriter {
     }
 
     /** The JSON file has no comments to keep, so it is loaded, changed and saved whole. */
-    static boolean setActiveJson(Path file, String activeId) throws IOException {
+    static boolean setActiveJson(Path file, String activeId, java.util.Collection<String> scope) throws IOException {
         try {
             var changed = new boolean[1];
             new CredentialsManager(file).update(all -> {
                 for (var c : all.credentials()) {
+                    if (scope != null && !scope.contains(c.id())) continue;
                     var want = c.id().equals(activeId);
                     if (c.claudecodeactive() != want) { c.claudecodeactive(want); changed[0] = true; }
                 }
@@ -86,9 +90,10 @@ public final class CredentialsActiveFlagWriter {
         return s.length();
     }
 
-    private static String rewrite(String elem, String activeId) {
+    private static String rewrite(String elem, String activeId, java.util.Collection<String> scope) {
         var idm = ID.matcher(elem);
         if (!idm.find()) return elem;
+        if (scope != null && !scope.contains(idm.group(1))) return elem;
         var isTarget = idm.group(1).equals(activeId);
         var desired = isTarget ? "true" : "false";
 

@@ -25,6 +25,10 @@ What it does:
 
 ![The taskbar card: four accounts and the all-accounts page](docs/screenshots/taskbar-card.png)
 
+An Ultra account has no 5-hour window, so its card shows the week, the Fable weekly limit as a glowing violet bar (the number on the right is its pace, `F118%` spends the Fable share faster than the week passes, and `locked` means it is used up while the other models still work) and the week's time. The tier mark reads U. In the all-accounts average an account counts as many times as its plan size (the account's tier: Pro 1, Max 5, Ultra 20). To show the week only, set `fableRow="false"` in the widget settings file.
+
+![The taskbar card of Ultra accounts: the week, the glowing Fable bar, the week's time](docs/screenshots/taskbar-card-ultra-fable.png)
+
 ![Managing accounts: name, limit, monitor only](docs/screenshots/manage-accounts.png)
 
 ### The free lane (fclaude): what it is for, and what it is not
@@ -49,14 +53,22 @@ ccacc can run a second local lane, the **free lane**, that lets Claude Code talk
 
 Windows, in cmd or PowerShell (`curl.exe` ships with Windows 10 and 11):
 
-    curl.exe -fLo ccacc.exe https://github.com/ccsuite/ccsuite/releases/download/v0.1.0-beta.4/ccacc.exe
+    curl.exe -fLo ccacc.exe https://github.com/ccsuite/ccsuite/releases/latest/download/ccacc.exe
     .\ccacc.exe install --start-at-login
 
 macOS, in Terminal (one line; `uname -m` picks Apple silicon or Intel):
 
-    curl -fLo /tmp/ccacc https://github.com/ccsuite/ccsuite/releases/download/v0.1.0-beta.4/ccacc-macos-$(uname -m) && chmod +x /tmp/ccacc && /tmp/ccacc -Xjr:yes install --start-at-login
+    curl -fLo /tmp/ccacc https://github.com/ccsuite/ccsuite/releases/latest/download/ccacc-macos-$(uname -m) && chmod +x /tmp/ccacc && /tmp/ccacc -Xjr:yes install --start-at-login
+
+Linux (x86_64 or aarch64, any distribution with glibc 2.17 or newer), in a terminal. jr cannot install a program on Linux yet, so the binary goes into `~/.local/bin` (on the PATH of most distributions) by hand:
+
+    mkdir -p ~/.local/bin && curl -fLo ~/.local/bin/ccacc https://github.com/ccsuite/ccsuite/releases/latest/download/ccacc-linux-$(uname -m) && chmod +x ~/.local/bin/ccacc && ccacc
+
+ccacc needs a desktop session for its tray icon and windows; the command line (`ccacc status`, `ccacc usage`, `ccacc lanes` and the launchers) works in any terminal. Linux is new in this release and is a beta in this respect: the binary is built by the release, but it has not yet been run on a Linux machine by a person, so expect rough edges and please report them.
 
 On a Mac with no Java 25, ccacc needs a Java runtime (Eclipse Temurin, about 50 MB) and asks once whether to download it; the `-Xjr:yes` in the line above answers yes for you, which also makes the line work when a program (such as Claude Code) runs it without a terminal. The Mac binary is signed ad hoc, not by an Apple developer. Downloaded with `curl` it opens as it is; downloaded with a browser, macOS asks once (System Settings, Privacy & Security, Open Anyway). The first time ccacc reads Claude Code's login from the Keychain, macOS asks whether to allow it: choose Always Allow.
+
+`install` also writes the launchers `pclaude` (Claude Code through the paid lane) and `fclaude` (through the free lane), one more for each organisation lane you declare (`yclaude`, `p2claude` ...), and puts their folder on your PATH if it is not there: `.bat` files on Windows, `sh` scripts on a Mac or Linux. Open a new terminal to use them. They are written again at every start of the app and by `ccacc lanes org scripts [folder]`; a file of the same name that ccacc did not write is never overwritten. The lanes are off until you run `ccacc lanes on`.
 
 ccacc is a single file. On first run it fetches its jar from the release, checked against the checksum it carries, and a Java runtime if there is none. Later, `ccacc update` brings it to the newest release. This is a beta: a beta copy follows the beta channel, and a copy that is already on a stable release is never offered a beta.
 

@@ -97,6 +97,11 @@ public class LaneSettings {
     /** The one paid account the paid lane may use, or empty for the usual ranking. While set the lane never moves to another account and refuses when this one cannot serve, so a measured run is visibly on it. Applies at once. */
     String paidPin = "";
 
+    /** pclaude holds a conversation to its organisation for this many minutes after its last call (the prompt cache life); after that any organisation may serve it. Applies at once. */
+    int paidPinHoldMinutes = 60;
+    /** How many hours the pins (conversation to organisation, conversation to free account) are remembered across a restart or a crash. Applies at the next start of the lanes. */
+    int pinMemoryHours = 24;
+
     /** The pinned paid account, or null when off. */
     public String paidPinOrNull() { return paidPin == null || paidPin.isBlank() || paidPin.equalsIgnoreCase("off") ? null : paidPin.trim(); }
 

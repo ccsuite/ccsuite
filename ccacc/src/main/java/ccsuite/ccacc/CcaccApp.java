@@ -28,6 +28,7 @@ public final class CcaccApp extends Application {
 
     @Override public void start(Stage unused) {
         Platform.setImplicitExit(false);
+        DialogsOnTop.install();   // a dialog must never open behind the always-on-top usage window
         try {
             only = SingleInstance.acquire(SingleInstance.defaultFile());
             if (only == null) {
@@ -47,19 +48,24 @@ public final class CcaccApp extends Application {
             parts = new Parts(core, store, store.load(), bridge,
                     new LocalServerService(core.swap, core.store, core.live, core.usage, core.oauth),
                     GateRoute.service(core).approver(new FxApprover()).onFlag(this::flagged));
-            var accounts = new Accounts(core.credentials, core.creds, () -> { var w = parts.watcher; if (w != null) w.pollNow(); });
+            OrgLaneCommands.live = parts;
+            core.settings.set(parts.settings);   // every lane view reads the live settings from here
+            if (core.lanes().remember(parts.settings)) store.save(parts.settings);   // a lane that is new gets its name, colour, launcher and folder written down once
+            OrgLaneCommands.ensureScripts(parts.settings, core.creds.credentials());   // pclaude, fclaude and every lane's launcher exist from the first start, on the PATH
+            var accounts = new Accounts(core.credentials, core.creds, () -> { var w = parts.watcher; if (w != null) w.pollNow(); parts.laneRunner.sync(); parts.laneRunner.pollNow(); });
             var commands = new Commands(accounts, store, parts, core.swap);
             control = ControlServer.start(Control.defaultFile(), args -> args.get(0).equals("window") ? windowReply(args) : args.get(0).equals("free") ? freeReply(args)
                     : LaneCommands.handles(args) ? new LaneCommands(store, parts.lanes).run(args) : commands.run(args));
             var items = new TrayItems(parts, bridge, this::quit);
             var free = FreeGauges.standard(() -> core.creds.credentials());
             freeGauges = free;
+            parts.freeGauges = free;
             var freePane = new FreePane(free, () -> parts.settings.lanes());
             var window = new MainWindow(parts, bridge, COLOR, items::status, freePane, items, java.nio.file.Path.of(System.getProperty("user.home"), "ccsuite", "ccacc", "window.json"));
             mainWindow = window;
             items.openWindow = window::toggle;
-            items.openPaidDialog = window.openPaidDialog = this::togglePaidDialog;
-            items.openFreeDialog = window.openFreeDialog = () -> { var u = freeUi; if (u != null) u.toggleDialog(); };
+            items.openPaidDialog = window.openPaidDialog = () -> parts.toggleUsageWindow(false);
+            items.openFreeDialog = window.openFreeDialog = () -> { if (parts.settings.unifiedWidget()) parts.toggleUsageWindow(true); else { var u = freeUi; if (u != null) u.toggleDialog(); } };
             parts.lanes = new LaneHost(core, store, parts.settings, free);
             items.openLanes = window::showLanes;
             items.openParts = window::showServers;
@@ -75,7 +81,8 @@ public final class CcaccApp extends Application {
                 window.show();
             }
             items.hasFree = () -> !getParameters().getRaw().contains("--no-free") && !FreeGauges.free(free.accounts.get()).isEmpty();
-            if (!getParameters().getRaw().contains("--no-free")) startFreeUsage(free, freePane);
+            if (parts.settings.unifiedWidget()) free.onChange = freePane::redrawLater;   // the free accounts are a lane of the one widget: no window or card of their own
+            else if (!getParameters().getRaw().contains("--no-free")) startFreeUsage(free, freePane);
             else if (ccsuite.usagetracker.ui.UsageWidget.WINDOWS) ccsuite.usagetracker.taskbar.SlotLayout.freeCard(false);   // the band shrinks back to the usage card alone
             IdleTrim.start();
             ccsuite.ccacc.trim.TrimLoop.start(() -> parts.lanes != null && parts.lanes.openLines().stream().anyMatch(l -> l.startsWith("open ")));

@@ -54,6 +54,12 @@ public final class ClaudeCodePaths {
         return new ClaudeCodePaths(cfgDir, cfgDir.resolve(".credentials.json"), global, new FileCredentials(cfgDir.resolve(".credentials.json")));
     }
 
+    /** A Claude Code config directory of its own (a lane): its login file and its global config {@code <dir>/.claude.json}, exactly where Claude Code looks when CLAUDE_CONFIG_DIR is set to it. Always the file, never the Keychain. */
+    public static ClaudeCodePaths forConfigDir(Path cfgDir) {
+        var file = new FileCredentials(cfgDir.resolve(".credentials.json"));
+        return new ClaudeCodePaths(cfgDir, cfgDir.resolve(".credentials.json"), cfgDir.resolve(".claude.json"), file);
+    }
+
     /** Where the login really is: the file, or the macOS Keychain. */
     public CredentialsBackend backend() { return backend; }
 

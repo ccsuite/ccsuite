@@ -39,6 +39,7 @@ final class PaidPages {
             var data = new UsageData();
             if (u.fiveHourPct() != null) data.fiveHour(new Usage().utilization(u.fiveHourPct()).resetsAt(at(u.fiveHourResetsAt())));
             if (u.sevenDayPct() != null) data.sevenDay(new Usage().utilization(u.sevenDayPct()).resetsAt(at(u.sevenDayResetsAt())));
+            if (u.fablePct() != null) data.fable(new Usage().utilization(u.fablePct()).resetsAt(at(u.sevenDayResetsAt())));   // Fable resets with the week
             pages.add(new ccsuite.usagetracker.model.AccountUsage(credential, data));
         });
         return pages;

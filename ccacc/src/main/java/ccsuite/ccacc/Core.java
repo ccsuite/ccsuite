@@ -30,6 +30,10 @@ final class Core {
     final OAuthUsageClient oauth;
     final UsageService usage;
     final OAuthUsageSource usageSource;
+    /** The live settings (the app puts its own object here once it has loaded them), read by every lane view. */
+    final java.util.concurrent.atomic.AtomicReference<CcaccSettings> settings = new java.util.concurrent.atomic.AtomicReference<>(new CcaccSettingsStore().load());
+    /** The lanes that are not in Claude Code's normal folder, by lane id; built when asked. */
+    final java.util.Map<String, LaneCore> laneCores = new java.util.concurrent.ConcurrentHashMap<>();
 
     Core() throws Exception {
         var mapper = new ObjectMapper().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
@@ -37,9 +41,19 @@ final class Core {
         store = new AccountStore(AccountStore.defaultStoreRoot(), mapper);
         creds = credentials.credentialsFileExists() ? credentials.load() : new CCAPIsCredentials();   // a new machine has no accounts yet
         creds.credentials(new CopyOnWriteArrayList<>(creds.credentials()));
-        swap = new SwapService(live, store, creds, credentials.getCredentialsPath());
+        // The switcher of the normal folder sees only the accounts of the lane that owns it: a switch never crosses organisations.
+        swap = new SwapService(live, store, new LaneView(creds, settings::get, l -> l.paid() && l.configDir() == null), credentials.getCredentialsPath());
         oauth = new OAuthUsageClient(mapper);
         usage = new UsageService(oauth, new InferenceProbeUsageClient(), live, store);
         usageSource = new OAuthUsageSource(usage, credentials);
+    }
+
+    /** The lanes now: from the accounts and the live settings. */
+    OrgLanes lanes() { return OrgLanes.of(creds.credentials(), settings.get()); }
+
+    /** The lane core of a paid lane outside the normal folder, made once; null for the lane in the normal folder (that one is this Core) and for the free lane. */
+    LaneCore laneCore(OrgLane l) {
+        if (l.free() || l.configDir() == null) return null;
+        return laneCores.compute(l.id(), (id, have) -> have != null && have.lane.configDir().equals(l.configDir()) ? have : LaneCore.of(l, this));
     }
 }

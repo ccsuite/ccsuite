@@ -46,7 +46,9 @@ function Build([string[]]$mvnArgs) {
 }
 
 Write-Host "building $tag"
-# The Mac jars first: the Windows run puts them in the release folder and fails if one is missing.
+# The Mac and Linux jars first: the Windows run puts them in the release folder and fails if one is missing.
+Build @('-Plinux', '-pl', 'ccacc', '-am', 'package')
+Build @('-Plinux-aarch64', '-pl', 'ccacc', '-am', 'package')
 Build @('-Pmac-aarch64', '-pl', 'ccacc', '-am', 'package')
 Build @('-Pmac', '-pl', 'ccacc', '-am', 'package')
 Build @('-Pwin', '-pl', 'ccacc', '-am', 'package')
@@ -57,16 +59,16 @@ Build ($merge + @('-Pwin,release-windows') + $jr)
 if (Test-Path $all) { Remove-Item -Recurse -Force $all }
 New-Item -ItemType Directory -Path $all | Out-Null
 Copy-Item (Join-Path $out '*') $all
-foreach ($p in @('mac-aarch64', 'mac')) {
+foreach ($p in @('mac-aarch64', 'mac', 'linux', 'linux-aarch64')) {
     Build (@("-P$p", "-Djr.updateMergeFrom=$(Join-Path $all 'ccacc.update.json')") + $jr)
     Copy-Item (Join-Path $out '*') $all -Force
 }
 # The unhashed Mac jars are only inputs of the Windows run; the launchers fetch the hashed ones.
-Remove-Item (Join-Path $all 'ccacc-mac.jar'), (Join-Path $all 'ccacc-mac-aarch64.jar') -ErrorAction SilentlyContinue
+Remove-Item (Join-Path $all 'ccacc-mac.jar'), (Join-Path $all 'ccacc-mac-aarch64.jar'), (Join-Path $all 'ccacc-linux.jar'), (Join-Path $all 'ccacc-linux-aarch64.jar') -ErrorAction SilentlyContinue
 $sums = Get-ChildItem $all -File | Where-Object { $_.Name -notin @('SHA256SUMS', 'ccacc.update.json') } | Sort-Object Name |
     ForEach-Object { "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)" }
 [IO.File]::WriteAllText((Join-Path $all 'SHA256SUMS'), (($sums -join "`n") + "`n"))
-foreach ($f in @('ccacc.exe', 'ccacc-win-*.jar', 'ccacc-macos-arm64', 'ccacc-mac-aarch64-*.jar', 'ccacc-macos-x86_64', 'ccacc-mac-????????.jar', 'version.txt', 'SHA256SUMS', 'ccacc.update.json')) {
+foreach ($f in @('ccacc.exe', 'ccacc-win-*.jar', 'ccacc-macos-arm64', 'ccacc-mac-aarch64-*.jar', 'ccacc-macos-x86_64', 'ccacc-mac-????????.jar', 'ccacc-linux-x86_64', 'ccacc-linux-aarch64', 'ccacc-linux-????????.jar', 'ccacc-linux-aarch64-*.jar', 'version.txt', 'SHA256SUMS', 'ccacc.update.json')) {
     if (-not (Test-Path (Join-Path $all $f))) { throw "the release folder has no $f - see the jr output above" }
 }
 Get-ChildItem $all | ForEach-Object { Write-Host ('  {0,-34} {1,7:N1} MB' -f $_.Name, ($_.Length / 1MB)) }
@@ -75,6 +77,7 @@ if ($DryRun) { Write-Host "dry run - nothing published. Assets are in $all"; ret
 $base = "https://github.com/$repo/releases/download/$tag"
 $notes = "Install on Windows, in cmd or PowerShell:`n`n    curl.exe -fLo ccacc.exe $base/ccacc.exe`n    .\ccacc.exe install --start-at-login" +
          "`n`nInstall on a Mac, in Terminal (one line; uname -m picks Apple silicon or Intel):`n`n    curl -fLo /tmp/ccacc $base/ccacc-macos-`$(uname -m) && chmod +x /tmp/ccacc && /tmp/ccacc -Xjr:yes install --start-at-login" +
+         "`n`nInstall on Linux (x86_64 or aarch64, glibc 2.17 or newer), in a terminal:`n`n    mkdir -p ~/.local/bin && curl -fLo ~/.local/bin/ccacc /ccacc-linux-`197121uname -m) && chmod +x ~/.local/bin/ccacc && ccacc" +
          "`n`nThe Mac binary is signed ad hoc, not by an Apple developer: downloaded with curl it opens as is. Update later with ``ccacc update``." +
          $(if ($pre) { "`n`nThis is a pre-release (beta): it updates along the beta channel. Windows is in daily use; on the Mac the tray icon, the windows and the Keychain access have not yet been tried by a person." } else { '' })
 if ($Changes) { $notes = [IO.File]::ReadAllText((Resolve-Path $Changes).Path).Trim() + "`n`n" + $notes }

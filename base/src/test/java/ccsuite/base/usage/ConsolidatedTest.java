@@ -41,4 +41,12 @@ class ConsolidatedTest {
         var c = Consolidated.of(List.<double[]>of(new double[]{5, 0, 5, 0}));
         assertEquals(0, c.weekRate());
     }
+
+    @Test void aFifthNumberWeighsTheAccountByItsPlanSize() {
+        var c = Consolidated.of(java.util.List.of(new double[]{10, 10, 10, 10, 1}, new double[]{Double.NaN, Double.NaN, 90, 90, 4}));
+        assertEquals(1, c.fiveHourAccounts(), "an account without a 5-hour window is left out of that average only");
+        assertEquals(10, c.fiveHourUsage(), 1e-9);
+        assertEquals((10 + 4 * 90) / 5.0, c.weekUsage(), 1e-9, "weighted by 1 and 4");
+        assertEquals(10, Consolidated.of(java.util.List.of(new double[]{10, 10, 10, 10}, new double[]{10, 10, 10, 10})).weekUsage(), 1e-9, "no weight: every account counts once");
+    }
 }

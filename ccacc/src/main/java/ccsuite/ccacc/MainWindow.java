@@ -35,12 +35,15 @@ final class MainWindow {
     final ClientsPane clients;
     final ServersPane servers;
     final AccountsPane manage;
+    final OrgLanesPane orgLanes;
     final TabPane tabs = new TabPane();
     /** The keys of the tab in front, along the bottom: each is a button that does what its key does. */
     final HBox legend = new HBox(8);
     final Path memory;
     final Map<Tab, Page> pages = new LinkedHashMap<>();
-    final Tab paidTab, freeTab, lanesTab, clientsTab, serversTab, manageTab;
+    final UsageTab usage;
+    /** One tab for free and paid usage; paidTab and freeTab are both it (the lane is what differs). */
+    final Tab usageTab, paidTab, freeTab, orgLanesTab, lanesTab, clientsTab, serversTab, manageTab;
     /** Show or hide the floating usage windows; they show by themselves unless the taskbar card is on (PRP 93); set by the app. */
     Runnable openPaidDialog = () -> {}, openFreeDialog = () -> {};
 
@@ -56,14 +59,18 @@ final class MainWindow {
         this.statusText = statusText;
         this.free = free;
         paid = new PaidPane(parts, bridge);
+        orgLanes = new OrgLanesPane(parts);
+        orgLanes.changed = () -> { parts.laneRunner.sync(); redrawIfShowing(); };
         lanes = new LanesPane(parts);
         clients = new ClientsPane(parts);
         servers = new ServersPane(parts, items);
         manage = new AccountsPane(parts, parts.core == null ? null : new Accounts(parts.core.credentials, parts.core.creds, this::accountsChanged));
         paid.onDialog = () -> openPaidDialog.run();
         free.onDialog = () -> openFreeDialog.run();
-        paidTab = tab("Paid Accounts", paid);
-        freeTab = tab("Free Accounts", free);
+        usage = new UsageTab(parts, paid, free);
+        usageTab = paidTab = freeTab = tab("Usage", usage);
+
+        orgLanesTab = tab("Org lanes", orgLanes);
         lanesTab = tab("Lanes", lanes);
         clientsTab = tab("Clients", clients);
         serversTab = tab("Servers", servers);
@@ -202,8 +209,8 @@ final class MainWindow {
     Tab tabNamed(String name) {
         if (name == null || name.isBlank()) return paidTab;
         return switch (name.toLowerCase()) {
-            case "paid" -> paidTab;
-            case "free" -> freeTab;
+            case "paid" -> { usage.showKind(false); yield usageTab; }
+            case "free" -> { usage.showKind(true); yield usageTab; }
             case "lanes" -> lanesTab;
             case "clients" -> clientsTab;
             case "servers" -> serversTab;
@@ -212,7 +219,7 @@ final class MainWindow {
         };
     }
 
-    void showFree() { show(freeTab); }
+    void showFree() { usage.showKind(true); show(usageTab); }
 
     void showLanes() { show(lanesTab); }
 
@@ -221,6 +228,8 @@ final class MainWindow {
     /** An account was added, removed or changed: poll again so the numbers follow, and redraw. */
     void accountsChanged() {
         if (parts.watcher != null) parts.watcher.pollNow();
+        parts.laneRunner.sync();
+        parts.laneRunner.pollNow();
         redrawIfShowing();
     }
 

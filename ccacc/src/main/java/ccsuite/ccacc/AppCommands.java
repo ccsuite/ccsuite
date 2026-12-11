@@ -16,7 +16,10 @@ final class AppCommands {
             var install = Install.app(NAME).displayName(NAME).description("Claude Code accounts: usage, switching, local proxy")
                     .menuShortcut(true).desktopShortcut(false).onPath(true).log(System.out::println);
             if (List.of(args).contains("--start-at-login")) install.startAtLogin("app");
-            return install.run().ok() ? 0 : 1;
+            var ok = install.run().ok();
+            if (ok) try { OrgLaneCommands.writeScripts(new CcaccSettingsStore().load(), OrgLaneCommands.accountsOrNone(OrgLaneCommands::loadAccounts)).forEach(System.out::println); }
+            catch (Exception e) { System.out.println("launcher scripts not written yet (the app writes them at its first start): " + e.getMessage()); }
+            return ok ? 0 : 1;
         } catch (RuntimeException e) {
             System.err.println("install failed: " + e);
             return 1;

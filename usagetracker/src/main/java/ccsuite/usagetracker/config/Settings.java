@@ -78,6 +78,15 @@ public class Settings {
         @XmlAttribute(name = "glow", required = false)
         private Boolean glow; // false = the name of the account Claude Code is on does not beat in fire colours; default true
 
+        @XmlAttribute(name = "fableRow", required = false)
+        private Boolean fableRow; // false = an Ultra account's card shows the week only, no Fable row; default true
+
+        // The Fable row of an Ultra account's card; -Dccu.fableRow=true|false overrides the file
+        public boolean fableRow() {
+            var p = System.getProperty("ccu.fableRow");
+            return p != null ? Boolean.parseBoolean(p) : fableRow == null || fableRow;
+        }
+
         // Glow of the active account's name; -Dccu.glow=true|false overrides the file
         public boolean glow() {
             var p = System.getProperty("ccu.glow");

@@ -189,7 +189,7 @@ public final class SwapService {
     private void markActiveInCredentials(String id) {
         if (credentialsXml == null) return;
         try {
-            if (CredentialsActiveFlagWriter.setActive(credentialsXml, id))
+            if (CredentialsActiveFlagWriter.setActive(credentialsXml, id, creds.credentials().stream().map(CCAPICredential::id).toList()))
                 log.info("Marked {} as claudecodeactive in {}", id, credentialsXml);
         } catch (Exception e) {
             log.warn("Could not update claudecodeactive in {}: {}", credentialsXml, e.toString());

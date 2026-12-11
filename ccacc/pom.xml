@@ -7,7 +7,7 @@
 
     <groupId>io.github.ccsuite</groupId>
     <artifactId>ccsuite-ccacc</artifactId>
-    <version>0.1.0-beta.12</version>
+    <version>0.1.0</version>
     <packaging>jar</packaging>
     <description>ccacc, the Claude Code accounts tool, one resident app for the Claude Code line: account watcher (cswap), usage widget and taskbar card (ccu) and the local proxy (ccls), with one tray icon and menu.</description>
 
@@ -252,6 +252,76 @@
             </dependencies>
         </profile>
 
+        <profile>
+            <id>linux</id>
+            <properties><ccacc.jarname>ccacc-linux</ccacc.jarname><jr.platforms>linux</jr.platforms><jr.linuxArchitectures>x86_64</jr.linuxArchitectures></properties>
+            <dependencies>
+                <dependency>
+                    <groupId>org.openjfx</groupId>
+                    <artifactId>javafx-base</artifactId>
+                    <version>${javafx.version}</version>
+                    <classifier>linux</classifier>
+                    <exclusions><exclusion><groupId>org.openjfx</groupId><artifactId>*</artifactId></exclusion></exclusions>
+                </dependency>
+                <dependency>
+                    <groupId>org.openjfx</groupId>
+                    <artifactId>javafx-graphics</artifactId>
+                    <version>${javafx.version}</version>
+                    <classifier>linux</classifier>
+                    <exclusions><exclusion><groupId>org.openjfx</groupId><artifactId>*</artifactId></exclusion></exclusions>
+                </dependency>
+                <dependency>
+                    <groupId>org.openjfx</groupId>
+                    <artifactId>javafx-controls</artifactId>
+                    <version>${javafx.version}</version>
+                    <classifier>linux</classifier>
+                    <exclusions><exclusion><groupId>org.openjfx</groupId><artifactId>*</artifactId></exclusion></exclusions>
+                </dependency>
+                <dependency>
+                    <groupId>org.openjfx</groupId>
+                    <artifactId>javafx-fxml</artifactId>
+                    <version>${javafx.version}</version>
+                    <classifier>linux</classifier>
+                    <exclusions><exclusion><groupId>org.openjfx</groupId><artifactId>*</artifactId></exclusion></exclusions>
+                </dependency>
+            </dependencies>
+        </profile>
+
+        <profile>
+            <id>linux-aarch64</id>
+            <properties><ccacc.jarname>ccacc-linux-aarch64</ccacc.jarname><jr.platforms>linux</jr.platforms><jr.linuxArchitectures>aarch64</jr.linuxArchitectures></properties>
+            <dependencies>
+                <dependency>
+                    <groupId>org.openjfx</groupId>
+                    <artifactId>javafx-base</artifactId>
+                    <version>${javafx.version}</version>
+                    <classifier>linux-aarch64</classifier>
+                    <exclusions><exclusion><groupId>org.openjfx</groupId><artifactId>*</artifactId></exclusion></exclusions>
+                </dependency>
+                <dependency>
+                    <groupId>org.openjfx</groupId>
+                    <artifactId>javafx-graphics</artifactId>
+                    <version>${javafx.version}</version>
+                    <classifier>linux-aarch64</classifier>
+                    <exclusions><exclusion><groupId>org.openjfx</groupId><artifactId>*</artifactId></exclusion></exclusions>
+                </dependency>
+                <dependency>
+                    <groupId>org.openjfx</groupId>
+                    <artifactId>javafx-controls</artifactId>
+                    <version>${javafx.version}</version>
+                    <classifier>linux-aarch64</classifier>
+                    <exclusions><exclusion><groupId>org.openjfx</groupId><artifactId>*</artifactId></exclusion></exclusions>
+                </dependency>
+                <dependency>
+                    <groupId>org.openjfx</groupId>
+                    <artifactId>javafx-fxml</artifactId>
+                    <version>${javafx.version}</version>
+                    <classifier>linux-aarch64</classifier>
+                    <exclusions><exclusion><groupId>org.openjfx</groupId><artifactId>*</artifactId></exclusion></exclusions>
+                </dependency>
+            </dependencies>
+        </profile>
+
         <!-- mvn -Pwin,release-windows -Djrexe -Djr.source=url verify: the Windows exe and the whole release folder, Mac jars included (build them first: -Pmac-aarch64 package, -Pmac package) -->
         <profile>
             <id>release-windows</id>
@@ -267,6 +337,8 @@
                                     <releaseFiles>
                                         <releaseFile>${project.build.directory}/ccacc-mac.jar</releaseFile>
                                         <releaseFile>${project.build.directory}/ccacc-mac-aarch64.jar</releaseFile>
+                                        <releaseFile>${project.build.directory}/ccacc-linux.jar</releaseFile>
+                                        <releaseFile>${project.build.directory}/ccacc-linux-aarch64.jar</releaseFile>
                                     </releaseFiles>
                                 </configuration>
                             </execution>
@@ -286,7 +358,7 @@
                     <plugin>
                         <groupId>io.github.jarrunner</groupId>
                         <artifactId>jr-maven-plugin</artifactId>
-                        <version>1.6.0</version>
+                        <version>1.10.0</version>
                         <executions>
                             <execution>
                                 <id>ccacc</id>

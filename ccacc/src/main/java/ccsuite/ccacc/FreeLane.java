@@ -353,16 +353,7 @@ final class FreeLane implements Lane {
     static final com.fasterxml.jackson.databind.ObjectMapper JSON = new com.fasterxml.jackson.databind.ObjectMapper();
 
     /** The session of a request: what the proxy also recognises it by (model, system prompt, first message), as a hash; null when the body is not a Messages request. */
-    static String sessionKey(byte[] body) {
-        try {
-            var j = JSON.readTree(body);
-            if (!j.has("messages")) return null;
-            var raw = ccsuite.webproxy.ChatSessions.sessionIdOf(j.path("metadata").path("user_id").asText("")) + "|" + j.path("model").asText() + "|" + j.path("system") + "|" + j.path("messages").path(0);   // Claude Code's session id too (PRP 85): two sessions that open with the same words stay two
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(raw.getBytes(StandardCharsets.UTF_8)));
-        } catch (Exception e) {
-            return null;
-        }
-    }
+    static String sessionKey(byte[] body) { return ccsuite.localserver.lanes.SessionKeys.of(body); }   // shared with the paid lane: pclaude pins a conversation to an organisation with the same key
 
     void remember(byte[] body) { remember(body, null); }
 
@@ -377,9 +368,7 @@ final class FreeLane implements Lane {
     final LaneChats chats = new LaneChats();
 
     /** The account that served each session's last call: where its chat is. */
-    final Map<String, String> sessionAccount = Collections.synchronizedMap(new LinkedHashMap<>() {
-        @Override protected boolean removeEldestEntry(Map.Entry<String, String> e) { return size() > 500; }
-    });
+    ccsuite.localserver.lanes.SessionPins sessionAccount = new ccsuite.localserver.lanes.SessionPins();   // the same pin store the paid lane uses, here to an account
 
     /** The predicted five-hour room, in points, of the free account with the most of it among {@link #chosen()} now: the ledger's estimate, corrected by every reading, minus the calls in flight; a window that has reset counts as empty (100 left), an account never read as unknown (100); no accounts at all: -1. */
     double bestRoomPoints() {
